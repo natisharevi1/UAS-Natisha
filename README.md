@@ -17,6 +17,9 @@ mengelola katalog, pertanyaan kuesioner, dan aturan prioritas produk tanpa mengu
 - **Status:** sudah live (Vercel + database Neon), katalog 24 produk dan kuesioner berfungsi.
 - Akun demo ada di bagian [Akun demo](#akun-demo).
 
+> Pakai **domain produksi** di atas. URL seperti `uas-natisha-<kode>-natisharevi1.vercel.app`
+> adalah pratinjau yang dilindungi *Vercel Authentication*, sehingga meminta login.
+
 ---
 
 ## Fitur

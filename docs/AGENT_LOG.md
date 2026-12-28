@@ -1316,3 +1316,27 @@ Error — Perbaikan — File**. Entri ditulis jujur setelah langkah selesai.
 - **File:** `docs/CATATAN_DEMO.md` (baru), `docs/SLIDE.md`, `docs/RENCANA.md`, `README.md`,
   `docs/AGENT_LOG.md`.
 - **Commit:** `docs: tambah kartu hafalan demo dan checklist sidang`.
+
+## 2026-12-28 Pertanyaan mahasiswa — Vercel meminta izin (login) saat membuka situs
+
+- **Prompt mahasiswa:** "mengapa vercel saya harus meminta izin dari saya, tolong benerkan".
+- **Yang dikerjakan:**
+  - Menelusuri penyebab dengan `fetch` tanpa cookie ke empat URL Vercel.
+  - Memeriksa Project → Settings → **Deployment Protection**: **Vercel Authentication**
+    (Require Log In, Standard Protection) aktif; Password Protection nonaktif.
+  - Menjelaskan bahwa domain produksi tetap publik, sedangkan URL pratinjau
+    `uas-natisha-<kode>-natisharevi1.vercel.app` dilindungi; mahasiswa memilih
+    **mempertahankan proteksi** dan memakai domain produksi.
+  - Menambahkan peringatan tautan di `README.md`, `docs/CATATAN_DEMO.md` (§1 dan §4),
+    serta baris troubleshooting baru di `docs/DEPLOY.md` §5.
+- **Hasil / bukti (nyata):**
+  - `GET https://uas-natisha.vercel.app/` → **200** (tanpa cookie), `x-vercel-cache: HIT`.
+  - `GET https://uas-natisha.vercel.app/api/products` → **200**, 24 produk.
+  - `GET https://uas-natisha-3w8aeyzxy-natisharevi1.vercel.app/` → **302** ke
+    `https://vercel.com/sso-api?...`, badan respons berisi
+    “Protected by Vercel Authentication”.
+  - `GET https://uas-natisha-gdmcw14r2-natisharevi1.vercel.app/` → **302** sama.
+  - Kesimpulan: tidak ada perubahan pengaturan akun; yang salah hanya jenis URL yang dibuka.
+- **Error / kendala:** tidak ada. Tidak ada perubahan kode maupun variabel environment.
+- **File:** `README.md`, `docs/DEPLOY.md`, `docs/CATATAN_DEMO.md`, `docs/AGENT_LOG.md`.
+- **Commit:** `docs: jelaskan perbedaan URL produksi dan URL pratinjau Vercel`.

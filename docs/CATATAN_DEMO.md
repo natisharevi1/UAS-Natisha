@@ -21,6 +21,12 @@ Cetak/salin bagian §1–§3 saja; sisanya untuk persiapan.
 Angka pendukung bila ditanya: 5 pertanyaan kuesioner, 4 aturan prioritas, 9 pemeriksaan uji asap
 (9/9 lolos), 8 tabel database, 19 screenshot di `docs/screenshots/`.
 
+> **Penting soal tautan Vercel:** selalu pakai **https://uas-natisha.vercel.app** (domain produksi).
+> Jangan memakai tautan dari tombol **Visit Deployment** seperti
+> `uas-natisha-<kode>-natisharevi1.vercel.app` — tautan itu adalah URL pratinjau yang dilindungi
+> **Vercel Authentication**, sehingga muncul layar "Log in to Vercel" (minta izin). Itu bukan
+> kerusakan aplikasi; domain produksi selalu terbuka tanpa login.
+
 ---
 
 ## 2. Alur 7 menit (klik + kalimat)
@@ -62,11 +68,14 @@ Urutan cadangan, dari yang paling ringan:
 
 1. **Halaman lambat** → tunggu, jangan klik berulang. Sebut: “Neon free tier bisa bangun lambat
    setelah idle.”
-2. **Login gagal** → pastikan memakai tombol **PENGGUNA**/**ADMIN** (mengisi otomatis), lalu
+2. **Muncul layar "Log in to Vercel" / "Protected by Vercel Authentication"** → Anda membuka URL
+   **deployment pratinjau** (`uas-natisha-<kode>-natisharevi1.vercel.app`). Ganti ke domain
+   produksi <https://uas-natisha.vercel.app>; tidak ada pengaturan yang perlu diubah.
+3. **Login gagal** → pastikan memakai tombol **PENGGUNA**/**ADMIN** (mengisi otomatis), lalu
    **Masuk**; jangan mengetik manual di depan kelas.
-3. **Internet mati** → buka tab yang sudah dimuat sebelumnya, atau jatuh ke screenshot
+4. **Internet mati** → buka tab yang sudah dimuat sebelumnya, atau jatuh ke screenshot
    `docs/screenshots/` (19 file, urut sesuai alur).
-4. **Situs tidak bisa diakses sama sekali** → jalankan lokal: PostgreSQL port 55432, lalu
+5. **Situs tidak bisa diakses sama sekali** → jalankan lokal: PostgreSQL port 55432, lalu
    `npm run build` + `npm run start`, buka `http://127.0.0.1:3000`.
 
 Jangan pernah mengubah data demo di depan kelas (hapus produk, ubah urutan pertanyaan) kecuali

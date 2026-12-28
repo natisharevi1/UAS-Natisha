@@ -252,6 +252,7 @@ Catat hasil nyata (tanggal, URL, langkah yang gagal) di `docs/AGENT_LOG.md`.
 
 | Gejala | Penyebab umum | Perbaikan |
 |---|---|---|
+| Muncul “Log in to Vercel” / “Protected by Vercel Authentication” saat membuka situs | Memakai URL **deployment pratinjau** (`*-<kode>-<akun>.vercel.app`), bukan domain produksi | Buka domain produksi `https://uas-natisha.vercel.app`. URL deployment memang dilindungi **Deployment Protection** (Project → Settings → Deployment Protection → Vercel Authentication = *Require Log In*). Jangan dimatikan kecuali memang ingin pratinjau bisa diakses publik |
 | Build Vercel gagal: `DATABASE_URL` undefined | env belum diisi untuk Production | Isi env, **Redeploy** |
 | API 500 / “relation does not exist” | tabel belum dibuat di Neon | Jalankan `init-db.mjs` dengan `DATABASE_URL` Neon + `DATABASE_SSL=true` |
 | API 500 saat koneksi | SSL/connection string salah | Pastikan `?sslmode=require` dan `DATABASE_SSL=true`; coba direct vs pooled |
