@@ -43,9 +43,9 @@ Fitur **rating 1–5 dihapus** dari UI/API; tabel `feedback` hanya tersisa di sk
 | **M7** | Dashboard admin | Statistik dari DB, aktivitas 7 hari, top produk | ✅ |
 | **M8** | UI/UX | Desain “playful beauty editorial” Emina, responsif, loading/error/empty, konfirmasi hapus | ✅ |
 | **M9** | Evaluasi AI + pengujian | `npm run eval` (20 profil), `docs/PENGUJIAN.md` black-box lengkap | ✅ |
-| **M10** | Build & deploy | `npm run build` sukses; deploy Vercel + Neon | ⏳ build ✅, deploy ⏳ |
-| **M11** | Laporan & lampiran | `LAPORAN.md`, `PRD.md`, `DESIGN.md`, `SCREENSHOT.md`, `SLIDE.md`, `DEPLOY.md`, **18 screenshot** | ✅ |
-| **M12** | Presentasi & latihan | Latihan demo 7 menit, jawab 20 pertanyaan, cek akhir repo | ⏳ |
+| **M10** | Build & deploy | `npm run build` sukses; deploy Vercel + Neon | ✅ (`https://uas-natisha.vercel.app`) |
+| **M11** | Laporan & lampiran | `LAPORAN.md`, `PRD.md`, `DESIGN.md`, `SCREENSHOT.md`, `SLIDE.md`, `DEPLOY.md`, **19 screenshot** | ✅ |
+| **M12** | Presentasi & latihan | Latihan demo 7 menit, jawab 20 pertanyaan, cek akhir repo | 🟡 bahan siap (`CATATAN_DEMO.md`), latihan belum |
 | **M13** | Personalization | Sensitivitas, alasan, rutinitas, riwayat detail, perbandingan, aturan admin | ✅ |
 
 ---
@@ -55,7 +55,8 @@ Fitur **rating 1–5 dihapus** dari UI/API; tabel `feedback` hanya tersisa di sk
 ```text
 M0/M1 ✅ -> M2 ✅ -> M3 ✅ -> M4 ✅ -> M5 ✅ -> M6 ✅ -> M7 ✅ -> M8 ✅ -> M9 ✅
 -> redesign Emina + 24 produk ✅ -> build & uji ✅ -> dokumentasi ✅
--> 7 fitur personalization ✅ -> pengujian ulang & screenshot 18 file ✅ -> deploy ⏳ -> presentasi ⏳
+-> 7 fitur personalization ✅ -> pengujian ulang & screenshot 19 file ✅ -> deploy ✅
+-> presentasi 🟡 (bahan siap, latihan belum)
 ```
 
 Setiap langkah dilaporkan dan di-commit terpisah. Riwayat lengkap ada di `docs/AGENT_LOG.md`.
@@ -72,8 +73,8 @@ Setiap langkah dilaporkan dan di-commit terpisah. Riwayat lengkap ada di `docs/A
 | `recommender.ts` + `npm run eval` vs baseline | Fitur AI | ✅ |
 | `AGENT_LOG.md`, `AGENTS.md` | Pemanfaatan coding agent | ✅ |
 | KPI di `LAPORAN.md` | Dampak bisnis & KPI | ✅ |
-| `SLIDE.md` + demo | Presentasi & demo | ✅ dokumen, ⏳ latihan |
-| Deploy Vercel + UI rapi | Nilai tambah | ⏳ deploy |
+| `SLIDE.md` + demo | Presentasi & demo | ✅ dokumen + `CATATAN_DEMO.md`, ⏳ latihan |
+| Deploy Vercel + UI rapi | Nilai tambah | ✅ live di <https://uas-natisha.vercel.app> |
 | `README.md`, `.env.example`, `.gitignore` | Syarat teknis & keamanan | ✅ |
 
 ---
@@ -85,7 +86,7 @@ Setiap langkah dilaporkan dan di-commit terpisah. Riwayat lengkap ada di `docs/A
 | Akun **Neon** (Postgres) | Ya | ✅ Sudah | Project `skinmatch`, region Singapore, pooling aktif |
 | Akun **GitHub** | Ya | ✅ Sudah | <https://github.com/natisharevi1/UAS-Natisha> |
 | Akun **Vercel** | Ya | ✅ Sudah | Repo terhubung, 4 variabel terpasang, auto-deploy aktif |
-| Latihan presentasi | – | Belum | Demo 7 menit + 20 tanya jawab di `docs/SLIDE.md` |
+| Latihan presentasi | – | Bahan siap | Kartu hafalan `docs/CATATAN_DEMO.md`; skrip lengkap `docs/SLIDE.md` |
 
 Panduan langkah demi langkah: `docs/DEPLOY.md`.
 
@@ -109,8 +110,8 @@ Panduan langkah demi langkah: `docs/DEPLOY.md`.
 - [x] Fitur P0 & P1 diuji black-box; hasil di `docs/PENGUJIAN.md`.
 - [x] `npm run eval` menghasilkan angka nyata vs baseline (0.967 / 0.445 vs 0.400 / 0.174).
 - [x] Dokumentasi laporan, PRD, DESIGN, screenshot, slide, dan deploy diperbarui ke versi Emina.
-- [x] **18 screenshot** tersedia di `docs/screenshots/` (desktop + mobile).
+- [x] **19 screenshot** tersedia di `docs/screenshots/` (desktop + mobile).
 - [x] Fitur personalization (sensitivitas, alasan, rutinitas, riwayat, perbandingan, aturan admin) diuji.
-- [ ] Deploy online + URL publik dicatat di README.
-- [ ] Latihan presentasi & demo 7 menit.
-- [ ] `AGENT_LOG.md` final setelah deploy.
+- [x] Deploy online + URL publik dicatat di README.
+- [ ] Latihan presentasi & demo 7 menit (bahan siap di `docs/CATATAN_DEMO.md`).
+- [x] `AGENT_LOG.md` final setelah deploy.

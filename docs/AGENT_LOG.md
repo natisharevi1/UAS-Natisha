@@ -1294,3 +1294,25 @@ Error — Perbaikan — File**. Entri ditulis jujur setelah langkah selesai.
   pola karakter rusak yang hasilnya kosong.)
 - **File:** `README.md`, `docs/PENGUJIAN.md` (§6), `docs/AGENT_LOG.md`.
 - **Commit:** `docs: audit konsistensi akhir dan batasan yang diketahui`.
+
+## 2026-12-28 Persiapan presentasi — kartu hafalan demo dan checklist sidang
+
+- **Prompt mahasiswa:** "lanjut".
+- **Yang dikerjakan:**
+  - Membuat `docs/CATATAN_DEMO.md`: kartu hafalan satu halaman berisi info cepat (URL, akun,
+    24 produk, 0.967 vs 0.400), alur 7 menit dengan **klik + kalimat** yang diucapkan,
+    6 pertanyaan yang paling mungkin muncul, urutan cadangan bila demo gagal, checklist H-1 /
+    15 menit sebelum / saat presentasi, dan tabel pencatatan latihan.
+  - Menautkan dokumen itu dari `docs/SLIDE.md` §2 dan menambahkan indeks **Dokumentasi** di
+    `README.md` (10 dokumen, satu baris penjelasan masing-masing).
+  - Menyelaraskan `docs/RENCANA.md`: M10/M11/M12, tabel nilai tambah, tabel kebutuhan mahasiswa,
+    dan Definisi Selesai (18 → 19 screenshot; deploy & log ditandai selesai).
+- **Hasil / bukti:**
+  - Isi kartu dicek terhadap aplikasi produksi: tombol **PENGGUNA**/**ADMIN** mengisi akun demo
+    lalu **Masuk**; `/kuesioner` menampilkan **Isi kuesioner baru** untuk pengguna yang punya
+    riwayat; panel **Bandingkan** default memilih #1 dan hasil terbaru.
+  - Tidak ada perubahan kode (`src/`) pada tahap ini.
+- **Error / kendala:** tidak ada.
+- **File:** `docs/CATATAN_DEMO.md` (baru), `docs/SLIDE.md`, `docs/RENCANA.md`, `README.md`,
+  `docs/AGENT_LOG.md`.
+- **Commit:** `docs: tambah kartu hafalan demo dan checklist sidang`.

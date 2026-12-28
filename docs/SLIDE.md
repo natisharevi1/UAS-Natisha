@@ -131,6 +131,9 @@ Sisipkan tangkapan layar atau demo langsung:
 **Cadangan bila jaringan/laptop bermasalah:** gunakan tangkapan layar di `docs/screenshots/`
 atau jalankan aplikasi di laptop (`npm run dev` + PostgreSQL lokal, lihat `README.md`).
 
+**Kartu hafalan & checklist hari-H:** `docs/CATATAN_DEMO.md` (alur klik, kalimat, 6 tanya jawab
+utama, dan urutan cadangan bila ada yang gagal).
+
 ---
 
 ## 3. 20 Tanya Jawab

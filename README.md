@@ -191,3 +191,20 @@ Angka berasal dari output nyata `npm run eval`; rincian ada di `docs/PENGUJIAN.m
 5. Fitur rating 1–5 sudah dihapus dari UI/API; tabel `feedback` hanya tersisa di schema.
 
 Rincian lengkap: `docs/PENGUJIAN.md` §6.
+
+---
+
+## Dokumentasi
+
+| Dokumen | Isi |
+|---|---|
+| `docs/LAPORAN.md` | Laporan proyek (latar belakang, metode, hasil, kesimpulan) |
+| `docs/PRD.md` | Kebutuhan produk & kriteria penerimaan |
+| `docs/DESIGN.md` | Arsitektur, skema data, logika rekomendasi |
+| `docs/PENGUJIAN.md` | Hasil uji nyata (API, UI, aksesibilitas, deploy) + batasan |
+| `docs/DEPLOY.md` | Panduan deploy + hasil deploy 25–26 Desember 2026 |
+| `docs/SLIDE.md` | Kerangka slide, skrip demo 7 menit, 20 tanya jawab |
+| `docs/CATATAN_DEMO.md` | Kartu hafalan demo + checklist persiapan sidang |
+| `docs/SCREENSHOT.md` | Daftar 19 screenshot dan cara mengambil ulang |
+| `docs/AGENT_LOG.md` | Catatan kerja per tahap (prompt, hasil, error) |
+| `docs/RENCANA.md` | Rencana & status pekerjaan |

@@ -69,7 +69,7 @@ loreal-skinmatch/
 ├─ scripts/   init-db.mjs  migrate-features.mjs  sync-products.mjs  eval-recommender.ts
 ├─ public/    products/ (packshot resmi Emina), uploads/
 ├─ docs/      PRD.md DESIGN.md RENCANA.md AGENT_LOG.md PENGUJIAN.md
-│             LAPORAN.md SCREENSHOT.md SLIDE.md DEPLOY.md screenshots/
+│             LAPORAN.md SCREENSHOT.md SLIDE.md DEPLOY.md CATATAN_DEMO.md screenshots/
 └─ src/
    ├─ app/          halaman (page.tsx) + route handler (api/**/route.ts)
    ├─ components/   Navbar, Footer, ProductCard, Alert, EmptyState, AdminProductForm
