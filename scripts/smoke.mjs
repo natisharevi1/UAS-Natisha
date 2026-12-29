@@ -6,6 +6,7 @@
 //
 // Akun demo dapat diganti lewat environment:
 //   SMOKE_EMAIL=... SMOKE_PASSWORD=... npm run smoke -- https://...
+//   SMOKE_ADMIN_EMAIL=... SMOKE_ADMIN_PASSWORD=... (untuk cek endpoint admin)
 //
 // Skrip ini hanya memakai fetch bawaan Node (tanpa dependency tambahan) dan tidak menulis
 // apa pun ke database, kecuali percobaan POST yang memang diharapkan ditolak (401).
@@ -13,6 +14,8 @@
 const base = (process.argv[2] ?? process.env.BASE_URL ?? "http://127.0.0.1:3100").replace(/\/+$/, "");
 const email = process.env.SMOKE_EMAIL ?? "user@skinmatch.demo";
 const password = process.env.SMOKE_PASSWORD ?? "user1234";
+const adminEmail = process.env.SMOKE_ADMIN_EMAIL ?? "admin@skinmatch.demo";
+const adminPassword = process.env.SMOKE_ADMIN_PASSWORD ?? "admin1234";
 const timeout = 15000;
 
 const results = [];
@@ -80,6 +83,13 @@ async function main() {
     record("GET /api/admin/dashboard tanpa sesi = 401", false, String(error.message));
   }
 
+  try {
+    const res = await request("/api/admin/demand-forecast?mode=simulation");
+    record("GET /api/admin/demand-forecast tanpa sesi = 401", res.status === 401, `status ${res.status}`);
+  } catch (error) {
+    record("GET /api/admin/demand-forecast tanpa sesi = 401", false, String(error.message));
+  }
+
   // 4. Login akun demo, lalu akses data miliknya.
   let cookie = "";
   try {
@@ -117,6 +127,40 @@ async function main() {
     } catch (error) {
       record("GET /api/admin/dashboard sebagai pengguna = 403", false, String(error.message));
     }
+
+    try {
+      const res = await request("/api/admin/demand-forecast?mode=simulation", { headers: { cookie } });
+      record("GET /api/admin/demand-forecast sebagai pengguna = 403", res.status === 403, `status ${res.status}`);
+    } catch (error) {
+      record("GET /api/admin/demand-forecast sebagai pengguna = 403", false, String(error.message));
+    }
+  }
+
+  // 6. Admin membuka perkiraan permintaan (data simulasi) — hanya membaca.
+  try {
+    const login = await request("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: adminEmail, password: adminPassword }),
+    });
+    const adminCookie = cookieFrom(login);
+    if (!adminCookie) {
+      record("GET /api/admin/demand-forecast sebagai admin", false, `login admin status ${login.status}`);
+    } else {
+      const res = await request("/api/admin/demand-forecast?mode=simulation", {
+        headers: { cookie: adminCookie },
+      });
+      const body = await res.json();
+      const count = Array.isArray(body.products) ? body.products.length : 0;
+      const units = body.coverage?.total_units ?? 0;
+      record(
+        "GET /api/admin/demand-forecast sebagai admin",
+        res.status === 200 && count > 0 && units > 0,
+        `status ${res.status}, ${count} produk, ${units} unit simulasi`,
+      );
+    }
+  } catch (error) {
+    record("GET /api/admin/demand-forecast sebagai admin", false, String(error.message));
   }
 
   const failed = results.filter((item) => !item.ok);
