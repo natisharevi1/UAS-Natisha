@@ -375,8 +375,9 @@ export default function AdminForecastPage() {
         {mode === "simulation" ? (
           <Alert type="warning">
             <strong>DATA SIMULASI.</strong> Angka di halaman ini adalah data contoh 90 hari yang
-            dibuat dengan rumus tetap, <strong>bukan penjualan nyata</strong>. Dipakai untuk
-            menunjukkan cara kerja model ramalan.
+            dibuat dengan rumus tetap, <strong>bukan penjualan nyata</strong>. Porsi tiap produk
+            mengikuti berapa kali produk itu muncul di hasil kuesioner, agar contohnya dekat dengan
+            aktivitas sistem. Dipakai untuk menunjukkan cara kerja model ramalan.
           </Alert>
         ) : (
           <Alert type="info">

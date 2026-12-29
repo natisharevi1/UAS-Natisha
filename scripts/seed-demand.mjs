@@ -4,7 +4,13 @@
 // tabel transaksi (yang memang tidak ada). Dipakai hanya untuk mendemonstrasikan
 // model ramalan di halaman admin /admin/perkiraan dengan label "DATA SIMULASI".
 //
-// PRNG deterministik + tanggal tetap => hasil sama setiap kali dijalankan.
+// Agar contohnya masuk akal, pembagian permintaan antarproduk mengikuti aktivitas
+// nyata di sistem: produk yang lebih sering muncul di hasil kuesioner
+// (tabel recommendations) mendapat porsi lebih besar. Total volume contoh
+// ditetapkan tetap supaya grafik dan dokumen mudah dibandingkan.
+//
+// PRNG deterministik + tanggal tetap => hasil sama setiap kali dijalankan
+// pada database yang isinya sama.
 // Jalankan: npm run db:demand   (butuh DATABASE_URL)
 
 import postgres from "postgres";
@@ -24,16 +30,7 @@ const sql = postgres(databaseUrl, {
 
 const DAYS = 90;
 const SEED = 20261229; // tetap, bukan tanggal commit
-
-// Permintaan dasar per kategori per hari (sebelum faktor popularitas).
-const CATEGORY_BASE = {
-  cleanser: 9,
-  moisturizer: 6,
-  sunscreen: 7,
-  treatment: 3,
-  toner: 2,
-  serum: 3,
-};
+const TARGET_TOTAL = 29_757; // volume contoh 90 hari (330,6 unit/hari)
 
 /** PRNG kecil deterministik (mulberry32). */
 function mulberry32(seed) {
@@ -67,11 +64,32 @@ if (products.length === 0) {
   process.exit(1);
 }
 
+// Aktivitas nyata: berapa kali tiap produk muncul di hasil kuesioner.
+const activityRows = await sql`
+  SELECT product_id, COUNT(*)::int AS total
+  FROM recommendations
+  GROUP BY product_id
+`;
+const activityByProduct = new Map(activityRows.map((row) => [row.product_id, Number(row.total)]));
+const activityTotal = activityRows.reduce((sum, row) => sum + Number(row.total), 0);
+
+if (activityTotal === 0) {
+  console.warn(
+    "[peringatan] Belum ada rekomendasi kuesioner. Simulasi memakai popularitas katalog saja.",
+  );
+}
+
 const random = mulberry32(SEED);
-const rows = [];
+const raw = [];
 
 for (const product of products) {
-  const base = (CATEGORY_BASE[product.category] ?? 4) * (0.6 + product.popularity / 100);
+  const activity = activityByProduct.get(product.id) ?? 0;
+  const share = activityTotal > 0 ? activity / activityTotal : 0;
+  // 1.0 = rata-rata produk. Produk yang sering direkomendasikan > 1.
+  const relativeActivity = share * products.length;
+  const catalogWeight = 0.6 + product.popularity / 100;
+  // 65% popularitas katalog + 35% aktivitas kuesioner (relatif).
+  const weight = catalogWeight * (0.65 + 0.35 * relativeActivity);
 
   for (let index = 0; index < DAYS; index += 1) {
     const ms = start + index * 86_400_000;
@@ -80,18 +98,40 @@ for (const product of products) {
     // Pola mingguan: akhir pekan lebih ramai, Senin lebih sepi.
     const weekly =
       weekday === 0 ? 1.25 : weekday === 6 ? 1.35 : weekday === 5 ? 1.1 : weekday === 1 ? 0.9 : 1;
-    // Tren naik pelan sepanjang 90 hari.
+    // Tren naik pelan sepanjang 90 hari (semua produk, agar grafik punya arah).
     const growth = 1 + 0.18 * (index / (DAYS - 1));
-    // Dua hari promo tetap (semua produk) agar grafik punya lonjakan yang bisa dijelaskan.
+    // Dua hari promo tetap (semua produk) agar ada lonjakan yang bisa dijelaskan.
     const promo = index === 62 || index === 63 ? 1.9 : 1;
     // Gangguan acak ±20%.
     const noise = 0.8 + random() * 0.4;
 
-    rows.push({
-      product_id: product.id,
+    raw.push({
+      product,
       day: isoDay(ms),
-      units: Math.max(0, Math.round(base * weekly * growth * promo * noise)),
+      value: weight * weekly * growth * promo * noise,
     });
+  }
+}
+
+// Skalakan agar total volume contoh tetap TARGET_TOTAL, lalu bulatkan.
+const rawTotal = raw.reduce((sum, item) => sum + item.value, 0);
+const scale = TARGET_TOTAL / rawTotal;
+const rows = raw.map((item) => ({
+  product_id: item.product.id,
+  day: item.day,
+  units: Math.max(0, Math.round(item.value * scale)),
+}));
+
+// Selisih pembulatan diratakan +1/-1 secara deterministik supaya totalnya persis.
+let difference = TARGET_TOTAL - rows.reduce((sum, row) => sum + row.units, 0);
+for (let index = 0; difference !== 0; index = (index + 1) % rows.length) {
+  const row = rows[index];
+  if (difference > 0) {
+    row.units += 1;
+    difference -= 1;
+  } else if (row.units > 0) {
+    row.units -= 1;
+    difference += 1;
   }
 }
 
@@ -118,9 +158,24 @@ const [stats] = await sql`
   FROM demand_simulation
 `;
 
+const top = await sql`
+  SELECT p.name, SUM(d.units)::int AS units
+  FROM demand_simulation d
+  JOIN products p ON p.id = d.product_id
+  GROUP BY p.name
+  ORDER BY units DESC
+  LIMIT 5
+`;
+
 console.log("Data simulasi permintaan siap (BUKAN penjualan nyata).");
 console.log(
+  `Dasar pembagian: ${activityTotal} kemunculan produk di hasil kuesioner (recommendations).`,
+);
+console.log(
   `baris=${stats.rows} produk=${stats.products} rentang=${stats.first_day}..${stats.last_day} total_unit=${stats.units}`,
+);
+console.log(
+  `5 produk teratas (simulasi): ${top.map((item) => `${item.name} (${item.units})`).join(", ")}`,
 );
 
 await sql.end();
