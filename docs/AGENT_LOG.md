@@ -1400,3 +1400,45 @@ Error — Perbaikan — File**. Entri ditulis jujur setelah langkah selesai.
   `docs/screenshots/21-perkiraan-sistem.png`.
 - **Commit:** `feat: tambah prediksi permintaan produk dua mode` (85b68ac),
   `test: perluas uji asap ke prediksi permintaan` (e3f6b25), lalu commit dokumentasi ini.
+
+## 2026-12-29 Data simulasi — porsi mengikuti aktivitas kuesioner
+
+- **Prompt mahasiswa:** "berikan untuk data simulasi agar terisi untuk contoh saja, dan jika bisa
+  akurat sesuai dengan riwayat atau kuisioner".
+- **Yang dikerjakan:**
+  - `scripts/seed-demand.mjs` tidak lagi membagi permintaan hanya dari kategori + popularitas.
+    Bobot tiap produk = `(0,6 + popularitas/100) × (0,65 + 0,35 × aktivitas relatif)`, dengan
+    aktivitas relatif = porsi kemunculan produk di `recommendations` dibagi rata-rata porsi.
+    Jadi produk yang sering muncul di hasil kuesioner otomatis mendapat porsi lebih besar.
+  - Total volume contoh ditetapkan **29.757 unit/90 hari** (330,6/hari) dan selisih pembulatan
+    diratakan otomatis, supaya angka dokumen tetap mudah dibandingkan. Pola mingguan, tren pelan,
+    dua hari promo, dan gangguan ±20% tetap memakai PRNG seed 20261229.
+  - Skrip mencetak berapa kemunculan kuesioner yang dipakai + 5 produk teratas hasil simulasi.
+  - Peringatan di halaman `/admin/perkiraan` ditambah kalimat bahwa porsi produk mengikuti
+    kemunculan di hasil kuesioner (tetap berlabel DATA SIMULASI).
+  - Dokumentasi diselaraskan ke angka baru dan diberi penjelasan metode pembagian.
+- **Hasil / bukti (nyata):**
+  - Lokal (`npm run db:demand`, 30 kemunculan kuesioner): `baris=2160 produk=24
+    rentang=2026-10-01..2026-12-29 total_unit=29757`; 5 teratas didominasi produk yang paling
+    sering direkomendasikan (Face Wash 100ml 3.005 unit, Ms. Pimple Gel 2.972 unit, dst.).
+  - API lokal mode simulasi: ramalan 7 hari **2.410 unit**, backtest 14 hari akurasi **92,8%**
+    (MAPE 7,2%), 24 produk, `sufficient=true`.
+  - Neon (12 kemunculan kuesioner): `baris=2160 produk=24 total_unit=29757`; 5 teratas:
+    Niacinamide Cleanser 2.731, Water Calming Gel 2.674, Water UV Gel 2.660, Moisturizing Cream
+    2.539, Face Wash 100ml 1.731.
+  - API produksi mode simulasi: ramalan **2.410 unit**, akurasi **92,7%** (MAPE 7,3%), 24 produk.
+    Mode sistem tetap 4 hari/12 kejadian → `sufficient=false`.
+  - `typecheck` exit 0, `lint` exit 0, `build` sukses (31 route).
+  - Setelah push, teks peringatan baru terdeteksi di produksi (2 percobaan ±15 detik), lalu
+    screenshot `20`/`21` diambil ulang dari produksi: kartu 29.757 / 330,6 / 2.410 / 92,7%,
+    tanpa error konsol. `npm run smoke -- https://uas-natisha.vercel.app` → **12/12 lolos**.
+- **Error / kendala:** akurasi lokal (92,8%) dan produksi (92,7%) berbeda 0,1 poin karena porsi
+  antarproduk mengikuti riwayat kuesioner masing-masing database; hal ini dicatat jujur di
+  `docs/PENGUJIAN.md` §4.8, bukan diseragamkan.
+- **File:** `scripts/seed-demand.mjs`, `src/app/admin/perkiraan/page.tsx`, `README.md`,
+  `AGENTS.md`, `docs/DESIGN.md`, `docs/LAPORAN.md`, `docs/PENGUJIAN.md`, `docs/DEPLOY.md`,
+  `docs/CATATAN_DEMO.md`, `docs/SLIDE.md`, `docs/SCREENSHOT.md`,
+  `docs/screenshots/20-perkiraan-simulasi.png`, `docs/screenshots/21-perkiraan-sistem.png`.
+- **Commit:** `feat: bagi data simulasi mengikuti aktivitas kuesioner` (f426266),
+  `docs: selaraskan angka simulasi setelah pembagian berbasis kuesioner` (cb71f75), lalu commit
+  screenshot + log ini.

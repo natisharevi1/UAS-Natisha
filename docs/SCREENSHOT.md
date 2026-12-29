@@ -3,7 +3,8 @@
 Dokumen ini memandu penggunaan tangkapan layar untuk laporan & slide. Semua file tersimpan di
 `docs/screenshots/` dan diambil dari aplikasi yang berjalan lokal
 (`http://127.0.0.1:3100`) pada **25 Desember 2026**; dua screenshot fitur prediksi permintaan
-(`20`–`21`) diambil pada **29 Desember 2026**.
+(`20`–`21`) diambil dari situs produksi pada **29 Desember 2026** agar angkanya sama dengan
+database Neon yang dipakai saat demo.
 
 - Screenshot desktop: viewport **1280×900**. Khusus `17-form-aturan.png` memakai **1280×1050** dan
   `20-perkiraan-simulasi.png` memakai **1280×1100** agar seluruh grafik terlihat.
@@ -40,7 +41,7 @@ Dokumen ini memandu penggunaan tangkapan layar untuk laporan & slide. Semua file
 | `17-form-aturan.png` | `/admin/aturan` | Form tambah aturan + pemilih produk dengan pencarian |
 | `18-mobile-landing.png` | `/` (390px) | Tampilan ponsel: navbar menu, hero, tombol aksi |
 | `19-kuesioner-pilihan.png` | `/kuesioner` | Pengguna yang sudah punya hasil: pilihan “Lihat hasil saya” atau “Isi kuesioner baru” |
-| `20-perkiraan-simulasi.png` | `/admin/perkiraan` | Mode data simulasi: label DATA SIMULASI, 4 kartu (29.757 / 330,6 / 2.386 / 93,3%), grafik 30 hari + ramalan 7 hari, awal tabel produk |
+| `20-perkiraan-simulasi.png` | `/admin/perkiraan` | Mode data simulasi: label DATA SIMULASI + catatan porsi mengikuti kuesioner, 4 kartu (29.757 / 330,6 / 2.410 / 92,7%), grafik 30 hari + ramalan 7 hari, awal tabel produk |
 | `21-perkiraan-sistem.png` | `/admin/perkiraan` | Mode data sistem: peringatan “Data belum cukup”, kartu ramalan/akurasi `–`, grafik berjudul “Aktivitas tercatat” |
 
 ## 2. Cara Mengambil Ulang
