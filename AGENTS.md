@@ -8,7 +8,7 @@ diikuti setiap saat.
 - **Repo root:** folder `loreal-skinmatch/` (di dalam `Documents/Default Project/`).
 - **Bahasa:** semua penjelasan ke mahasiswa dan teks UI memakai **Bahasa Indonesia yang sederhana**.
   Nama variabel/kolom/tabel dalam bahasa Inggris; komentar kode Bahasa Indonesia secukupnya.
-- **Status:** Tahap 1–7 selesai kecuali deploy - fitur inti (DB, auth, CRUD produk, kuesioner + AI, rekomendasi beralasan, rutinitas, riwayat, perbandingan, aturan admin, dashboard, halaman) sudah dibuat, build sukses, diuji lokal, dan dievaluasi (bukti di `docs/AGENT_LOG.md` dan `docs/PENGUJIAN.md`). Dokumentasi (laporan, PRD, DESIGN, pengujian, slide, screenshot, deploy) sudah diselaraskan ke versi Emina. **Deploy sudah dilakukan** (Vercel + Neon, live di <https://uas-natisha.vercel.app>). **Fitur tambahan prediksi permintaan** (2 mode, 5 model termasuk regresi linear, backtest MAPE) sudah dibuat, diuji, dan didokumentasikan.
+- **Status:** Tahap 1–7 selesai kecuali deploy - fitur inti (DB, auth, CRUD produk, kuesioner + AI, rekomendasi beralasan, rutinitas, riwayat, perbandingan, aturan admin, dashboard, halaman) sudah dibuat, build sukses, diuji lokal, dan dievaluasi (bukti di `docs/AGENT_LOG.md` dan `docs/PENGUJIAN.md`). Dokumentasi (laporan, PRD, DESIGN, pengujian, slide, screenshot, deploy) sudah diselaraskan ke versi Emina. **Deploy sudah dilakukan** (Vercel + Neon, live di <https://uas-natisha.vercel.app>). **Fitur tambahan prediksi permintaan** (2 mode, 5 model termasuk regresi linear, backtest MAPE, **saran stok + ekspor CSV**) sudah dibuat, diuji, dan didokumentasikan.
 
 > Jangan menyentuh file/folder lain di luar `loreal-skinmatch/` (ada proyek lain di folder induk).
 
@@ -66,7 +66,7 @@ loreal-skinmatch/
 ├─ AGENTS.md  README.md  package.json  .gitignore  .env.example
 ├─ db/        schema.sql
 ├─ data/      products.json  quiz-questions.json  eval_profiles.json (lama)
-├─ scripts/   init-db.mjs  migrate-features.mjs  sync-products.mjs  seed-demand.mjs  check-forecast.ts  eval-recommender.ts
+├─ scripts/   init-db.mjs  migrate-features.mjs  sync-products.mjs  seed-demand.mjs  check-forecast.ts  check-stock.ts  eval-recommender.ts
 ├─ public/    products/ (packshot resmi Emina), uploads/
 ├─ docs/      PRD.md DESIGN.md RENCANA.md AGENT_LOG.md PENGUJIAN.md
 │             LAPORAN.md SCREENSHOT.md SLIDE.md DEPLOY.md CATATAN_DEMO.md screenshots/
@@ -74,6 +74,7 @@ loreal-skinmatch/
    ├─ app/          halaman (page.tsx) + route handler (api/**/route.ts)
    ├─ components/   Navbar, Footer, ProductCard, Alert, EmptyState, AdminProductForm
    └─ lib/          api.ts auth.ts db.ts labels.ts quiz-config.ts recommender.ts
+                    forecast.ts demand-source.ts stock.ts
                     types.ts useQuizQuestions.ts validation.ts
 ```
 
@@ -151,6 +152,11 @@ Detail tanggung jawab tiap file ada di `docs/DESIGN.md` §3.
   seasonal naive, rata-rata 7, regresi linear OLS) wajib diuji pada periode uji yang sama; model
   dipilih per produk dari MAPE terkecil, dan `npm run check:forecast` wajib lolos. Metode dan
   batasan: `docs/DESIGN.md` §13.
+- **Saran stok** diturunkan dari ramalan dan galat backtest, bukan dari angka stok yang dikarang.
+  Lead time dan service level adalah **asumsi** yang harus ditampilkan di UI; jangan menyebutnya
+  data pemasok. Jangan pernah mengklaim sistem punya stok fisik/harga. CSV wajib memuat catatan
+  sumber data (DATA SIMULASI/DATA SISTEM), memakai titik koma + desimal koma, dan ekspor harus
+  ditolak bila data belum cukup. `npm run check:stock` wajib lolos. Metode: `docs/DESIGN.md` §14.
 - **Data simulasi** tidak boleh dibagi rata tanpa alasan: porsi tiap produk mengikuti popularitas
   katalog + kemunculan di `recommendations` (65:35). Bila data kuesioner berubah, jalankan ulang
   `npm run db:demand` agar contohnya tetap dekat dengan aktivitas sistem, lalu perbarui angka di
@@ -213,13 +219,14 @@ npm run lint                # ESLint
 npm run typecheck           # tsc --noEmit
 npm run eval                # evaluasi recommender vs baseline
 npm run check:forecast      # uji deterministik mesin ramalan (5 model, tanpa database)
+npm run check:stock         # uji rumus saran stok + format CSV (tanpa database)
 npm run db:init             # node --env-file=.env.local scripts/init-db.mjs (tabel + seed)
 npm run db:products         # node --env-file=.env.local scripts/sync-products.mjs (upsert produk)
 npm run db:demand           # node --env-file=.env.local scripts/seed-demand.mjs (tabel + 90 hari SIMULASI)
 ```
 
 `package.json` scripts: `dev`, `build`, `start`, `lint`, `typecheck`, `eval`, `check:forecast`,
-`db:init`, `db:migrate`, `db:products`, `db:demand`, `smoke`.
+`check:stock`, `db:init`, `db:migrate`, `db:products`, `db:demand`, `smoke`.
 
 Harapan `npm run eval` (angka aktual saat ini; jalankan ulang untuk memverifikasi):
 

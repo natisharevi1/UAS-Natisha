@@ -1530,3 +1530,61 @@ Error — Perbaikan — File**. Entri ditulis jujur setelah langkah selesai.
 - **Commit:** `feat: tambah regresi linear sebagai model ramalan kelima` (332186f),
   `feat: tampilkan lima model dan pita ramalan di halaman perkiraan` (efbd9ed), lalu commit
   dokumentasi + screenshot ini.
+
+## 2026-12-30 Tahap C — saran stok + ekspor CSV
+
+- **Prompt mahasiswa:** setelah tahap model kelima selesai, mahasiswa mengetik **"lanjut"** dan
+  memilih lanjut ke nilai bisnis: mengubah ramalan menjadi saran stok (kebutuhan 7 hari, safety
+  stock, titik pesan ulang) + ekspor CSV.
+- **Yang dikerjakan:**
+  - `src/lib/stock.ts` (baru): perencanaan stok murni tanpa library. `z` untuk 80/90/95%
+    (1,28/1,65/1,96), `parseStockOptions` (validasi lead 1–14, service resmi, menerima koma
+    desimal), `buildStockPlan` (safety stock = z × simpangan baku galat × √lead; titik pesan =
+    rata-rata harian × lead + safety; siapkan = ramalan 7 hari + safety), dan `buildStockCsv`
+    (titik koma, desimal koma, BOM, dua baris catatan sumber, baris TOTAL).
+  - `src/lib/demand-source.ts` (baru): logika pengambilan deret 90 hari dipindah dari route agar
+    API JSON dan ekspor CSV memakai **sumber yang sama**.
+  - `src/app/api/admin/demand-forecast/route.ts`: memakai `loadDemandSource`, menerima `lead` &
+    `service`, menambah `stock` (null bila data belum cukup) + `stock_options`.
+  - `src/app/api/admin/demand-forecast/export/route.ts` (baru): CSV `text/csv`,
+    `saran-stok-simulasi.csv`/`saran-stok-sistem.csv`; **409** bila data belum cukup.
+  - `src/app/admin/perkiraan/page.tsx`: panel **Saran stok** (3 angka total, pemilih lead time &
+    service level, tombol Unduh CSV, tabel 10 produk) yang menghitung ulang lewat server saat
+    asumsi diubah; panel dan tombol disembunyikan bila data belum cukup. Teks "hari uji" pada
+    panel metode diperbaiki menjadi "hari-produk uji".
+  - `scripts/check-stock.ts` (baru) + `npm run check:stock`; `scripts/smoke.mjs` menambah 2
+    pemeriksaan (CSV admin, `lead=99` → 422) sehingga total **14**.
+  - Dokumentasi + screenshot `23-saran-stok.png` diselaraskan.
+- **Hasil / bukti (nyata):**
+  - `npm run check:stock` → **10/10 lolos**; rumus dengan angka yang bisa dihitung tangan
+    (sd 2, lead 3, z 1,65 → safety 6, titik 36, siapkan 76), sifat monoton, pelewatan produk tanpa
+    riwayat, validasi parameter, dan format CSV.
+  - Lokal (`lead=3`, `service=0.9`): need_week 2.498, safety 151, titik pesan 1.155, siapkan
+    2.649; `lead=7` → safety 222, titik 2.549, siapkan 2.720.
+  - Produksi setelah deploy: need_week **2.507**, safety **148**, titik pesan **1.150**, siapkan
+    **2.655** untuk 24 produk. Contoh Bright Stuff Niacinamide Oxyceramide Facial Cleanser 100ml:
+    ramalan 243, safety 11, titik 102, siapkan 254.
+  - Kepekaan asumsi produksi: (3 hari/80%) 118/1.120/2.625 · (3/90%) 148/1.150/2.655 ·
+    (3/95%) 175/1.177/2.682 · (7/90%) 221/2.544/2.728.
+  - CSV produksi: 200, `text/csv`, 28 baris, `TOTAL;;;2507;148;1150;2655`, dua baris catatan
+    "DATA SIMULASI — bukan penjualan nyata" + asumsi.
+  - Mode sistem produksi: `stock=null`, ekspor **409** (4 hari/12 kejadian), panel & tombol CSV
+    hilang di UI.
+  - `typecheck` 0, `lint` 0, `build` sukses (**32 route**), `smoke` lokal dan produksi
+    **14/14 lolos**.
+  - Screenshot `20`/`21`/`22` diambil ulang dan `23-saran-stok.png` baru (984×1021), tanpa error
+    konsol.
+- **Error / kendala:** tabel saran stok awalnya 760 px di dalam kartu 735 px sehingga kolom
+  terakhir terpotong; diperbaiki dengan menghapus kolom rata-rata (sudah ada di tabel ramalan),
+  memakai `min-w-[680px]`, dan nama produk dua baris. Nama berkas CSV sempat memakai kata Inggris
+  (`saran-stok-simulation.csv`), lalu diganti `saran-stok-simulasi.csv`.
+- **File:** `src/lib/stock.ts` (baru), `src/lib/demand-source.ts` (baru),
+  `src/app/api/admin/demand-forecast/route.ts`,
+  `src/app/api/admin/demand-forecast/export/route.ts` (baru), `src/lib/forecast.ts` (field
+  `error_sd`), `src/app/admin/perkiraan/page.tsx`, `scripts/check-stock.ts` (baru),
+  `scripts/smoke.mjs`, `package.json`, `README.md`, `AGENTS.md`, `docs/DESIGN.md` (§14),
+  `docs/PRD.md` (F-22), `docs/LAPORAN.md` (C.7), `docs/PENGUJIAN.md` (§4.9), `docs/DEPLOY.md`,
+  `docs/SLIDE.md`, `docs/CATATAN_DEMO.md`, `docs/SCREENSHOT.md`, `docs/RENCANA.md`,
+  `docs/screenshots/20`, `21`, `22`, `23`.
+- **Commit:** `feat: tambah saran stok dan ekspor CSV dari ramalan permintaan` (ee2edbe), lalu
+  commit dokumentasi + screenshot ini.

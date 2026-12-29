@@ -105,6 +105,8 @@ loreal-skinmatch/                 # nama folder lama, isi sudah Emina × SkinMat
 │  ├─ migrate-features.mjs      # migrasi aman untuk fitur baru
 │  ├─ sync-products.mjs         # upsert produk tanpa menghapus data lain
 │  ├─ seed-demand.mjs           # isi 90 hari data SIMULASI permintaan
+│  ├─ check-forecast.ts         # uji deterministik 5 model ramalan
+│  ├─ check-stock.ts            # uji rumus saran stok + format CSV
 │  └─ eval-recommender.ts       # precision@3, recall@3, baseline
 ├─ docs/
 │  ├─ PRD.md  DESIGN.md  RENCANA.md  AGENT_LOG.md
@@ -128,13 +130,13 @@ loreal-skinmatch/                 # nama folder lama, isi sudah Emina × SkinMat
    │  │  ├─ katalog/page.tsx
    │  │  ├─ produk/page.tsx
    │  │  ├─ kuesioner/page.tsx
-   │  │  ├─ perkiraan/page.tsx       # prediksi permintaan (2 mode)
+   │  │  ├─ perkiraan/page.tsx       # prediksi permintaan + saran stok (2 mode)
    │  │  └─ aturan/page.tsx          # aturan prioritas produk
-   │  └─ api/                        # route handler JSON
+   │  └─ api/                        # route handler JSON (termasuk ekspor CSV)
    ├─ components/                    # Navbar, Footer, ProductCard, RecommendationCard,
    │                                 # RoutineGuide, ComparePanel, RuleProductPicker, Alert, EmptyState
-   └─ lib/                           # api, auth, db, forecast, labels, quiz-config, recommender,
-                                     # rules, routine, types, useQuizQuestions, validation
+   └─ lib/                           # api, auth, db, demand-source, forecast, stock, labels,
+                                     # quiz-config, recommender, rules, routine, types, useQuizQuestions, validation
 ```
 
 ---
@@ -287,11 +289,13 @@ Semua respons sukses berupa JSON data; kegagalan `{ "error": "..." }`.
 | `PATCH/DELETE /api/admin/rules/[id]` | Admin | Ubah / hapus aturan prioritas |
 | `POST /api/admin/upload` | Admin | Unggah gambar (PNG/JPG/WEBP, maks. 2 MB) |
 | `GET /api/admin/dashboard` | Admin | Statistik, aktivitas 7 hari, top produk |
-| `GET /api/admin/demand-forecast?mode=system\|simulation` | Admin | Riwayat 90 hari + ramalan 7 hari + backtest MAPE |
+| `GET /api/admin/demand-forecast?mode=system\|simulation` | Admin | Riwayat 90 hari + ramalan 7 hari + backtest MAPE + saran stok (`lead`, `service`) |
+| `GET /api/admin/demand-forecast/export?mode=…&lead=…&service=…` | Admin | Unduh CSV saran stok (409 bila data belum cukup) |
 | `GET /api/uploads/[file]` | Publik | Menyajikan file unggahan |
 
 Kode status: **200** sukses, **201** dibuat, **401** belum login, **403** bukan pemilik/admin,
-**404** tidak ditemukan, **422** validasi gagal, **500** error server (pesan umum).
+**404** tidak ditemukan, **409** data belum cukup (ekspor saran stok), **422** validasi gagal,
+**500** error server (pesan umum).
 
 ---
 
@@ -488,7 +492,7 @@ memberi bonus 1,5, skor mentah menjadi 15,5 dan tetap dinormalisasi terhadap sko
 
 ## 12. Rencana Pengujian (ringkas)
 
-1. **Build & statik** — `typecheck`, `lint`, `build` (**31 route**).
+1. **Build & statik** — `typecheck`, `lint`, `build` (**32 route**).
 2. **API black-box** — auth, produk, kuesioner, assessment (5 jawaban), rutinitas, admin CRUD,
    upload, aturan rekomendasi.
 3. **AI** — `npm run eval` + cek determinisme.
@@ -555,7 +559,7 @@ Tidak ada angka penjualan yang dikarang dan tidak ada klaim akurasi dunia nyata.
 - menyembunyikan kartu ramalan dan akurasi (menampilkan `–`);
 - mengganti judul grafik menjadi **Aktivitas tercatat**, menghapus garis ramalan dan pita;
 - menyembunyikan kolom model, ramalan, dan galat pada tabel;
-- tidak menampilkan panel perbandingan model.
+- menyembunyikan panel perbandingan model dan panel saran stok (termasuk tombol CSV).
 
 Alasannya: menampilkan "ramalan 0" dari data 5 hari akan menyesatkan pembaca.
 
@@ -566,3 +570,62 @@ dapat dijelaskan langkah demi langkah di sidang. Regresi linear dilatih sendiri 
 tidak perlu library machine learning. Kelemahannya: musiman panjang (mis. Ramadan) belum
 ditangani, pita ramalan hanya perkiraan kasar, dan pemilihan model masih bergantung pada 14 hari
 uji.
+
+---
+
+## 14. Fitur Tambahan: Saran Stok (`src/lib/stock.ts`)
+
+### 14.1 Tujuan dan batasan
+
+Ramalan 7 hari baru berguna bila diterjemahkan menjadi keputusan stok. Sistem **tidak punya data
+stok fisik, harga, atau pesanan**, jadi yang dibuat adalah **saran perencanaan**, bukan pesanan
+otomatis. Dua asumsi ditulis terbuka dan bisa diubah admin di halaman:
+
+| Asumsi | Nilai awal | Pilihan | Arti |
+|---|---|---|---|
+| Lead time | 3 hari | 1, 2, 3, 5, 7, 10, 14 | lama dari pesan sampai barang datang |
+| Service level | 90% | 80% / 90% / 95% | seberapa sering stok diharapkan cukup (z = 1,28 / 1,65 / 1,96) |
+
+### 14.2 Rumus
+
+1. **Safety stock** = `z × simpangan baku galat × √lead time`.
+   Simpangan baku galat (`error_sd`) berasal dari backtest model terpilih produk itu, jadi cadangan
+   mengikuti seberapa meleset ramalan produk tersebut — bukan angka sama untuk semua produk.
+2. **Titik pesan ulang** = `ceil(rata-rata harian × lead time + safety stock)`.
+   Saat stok turun sampai angka ini, pesanan sebaiknya dibuat.
+3. **Siapkan stok** = `ramalan 7 hari + safety stock` — jumlah yang perlu tersedia untuk sepekan.
+4. **Total** = jumlah tiap kolom untuk semua produk yang punya riwayat.
+
+Produk yang riwayatnya nol (ramalan 0 dan rata-rata 0) **dilewati** agar tabel tidak penuh nol.
+Bila backtest belum menghasilkan simpangan baku, safety stock = 0 (tidak dikarang).
+
+### 14.3 API dan CSV
+
+- `GET /api/admin/demand-forecast?mode=...&lead=3&service=0.9` — respons JSON ditambah
+  `stock` (null bila data belum cukup) dan `stock_options`.
+- `GET /api/admin/demand-forecast/export?mode=...&lead=3&service=0.9` — CSV `text/csv` dengan:
+  - dua baris catatan sumber data + asumsi (`# …`), supaya berkas tidak pernah dianggap penjualan;
+  - pemisah **titik koma** dan desimal **koma** agar langsung rapi di Excel Indonesia;
+  - baris `TOTAL` di akhir;
+  - BOM UTF-8.
+- Parameter divalidasi: lead time harus bilangan bulat 1–14, service level harus 0.8/0.9/0.95
+  (koma desimal diterima). Selain itu → **422** dengan pesan Bahasa Indonesia.
+- Bila `coverage.sufficient` salah, ekspor ditolak **409** dengan jumlah hari/kejadian nyata —
+  tidak ada CSV berisi angka yang belum layak.
+
+### 14.4 Batasan jujur
+
+- Stok fisik belum tercatat, jadi angka **belum dikurangi isi gudang**. Kolom "siapkan stok" adalah
+  target, bukan jumlah pesanan.
+- Harga dan biaya simpan tidak ada, sehingga tidak ada optimasi biaya (EOQ) — hanya kebijakan
+  titik pesan ulang sederhana.
+- Lead time dan service level adalah **asumsi pengguna**, bukan data pemasok.
+- Karena sumbernya data simulasi/tanda minat, saran stok ini hanya untuk demonstrasi, bukan untuk
+  belanja nyata.
+
+### 14.5 Pengujian
+
+`npm run check:stock` (10 pemeriksaan, tanpa database) menguji tabel z, rumus dengan angka yang bisa
+dihitung tangan (sd = 2, lead = 3, z = 1,65 → safety 6, titik 36, siapkan 76), sifat monoton
+(service level/lead time naik tidak menurunkan angka), pelewatan produk tanpa riwayat, urutan tabel,
+validasi parameter, dan format CSV (pemisah, desimal koma, kutip, baris total).

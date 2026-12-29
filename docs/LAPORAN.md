@@ -239,7 +239,7 @@ sequenceDiagram
 | `/admin/produk` | CRUD produk, pencarian/filter, unggah gambar |
 | `/admin/kuesioner` | CRUD pertanyaan, pilihan, urutan, dimensi & bobot |
 | `/admin/aturan` | CRUD aturan prioritas produk + pemilih produk terkait |
-| `/admin/perkiraan` | Prediksi permintaan 7 hari: dua mode data, grafik, tabel + galat backtest |
+| `/admin/perkiraan` | Prediksi permintaan 7 hari: dua mode data, grafik + pita, tabel + galat backtest, saran stok + ekspor CSV |
 
 ### C.6 Prediksi Permintaan (fitur tambahan)
 
@@ -284,6 +284,42 @@ memiliki MAPE agregat terbaik (11,3%) dan MAE 1,6. Pada data sistem (4 hari, 12 
 belum tercapai, sehingga ramalan disembunyikan. Angka 89,5% **tidak boleh** diklaim sebagai
 akurasi dunia nyata; ia mengukur kecocokan model pada pola data simulasi.
 
+### C.7 Saran Stok dari Ramalan
+
+Ramalan baru berguna bila berubah menjadi keputusan. Halaman perkiraan karena itu menambahkan
+**saran stok** per produk, dengan rumus sederhana dan asumsi yang ditulis terbuka:
+
+| Asumsi | Nilai awal | Bisa diubah |
+|---|---|---|
+| Lead time (pesan → barang datang) | 3 hari | 1–14 hari |
+| Service level (target stok cukup) | 90% (z = 1,65) | 80% / 90% / 95% |
+
+1. **Safety stock** = `z × simpangan baku galat backtest × √lead time`. Cadangan tiap produk
+   mengikuti seberapa meleset ramalan produk itu, bukan satu angka untuk semua.
+2. **Titik pesan ulang** = `rata-rata harian × lead time + safety stock`.
+3. **Siapkan stok** = `ramalan 7 hari + safety stock`.
+4. Admin dapat mengubah asumsi; tabel langsung dihitung ulang oleh server (satu sumber rumus).
+5. **Ekspor CSV** memuat dua baris catatan sumber data + asumsi, pemisah titik koma, desimal koma,
+   dan baris `TOTAL`, agar berkas aman dibuka di Excel Indonesia dan tidak dikira data penjualan.
+
+**Hasil nyata (produksi, data simulasi, lead time 3 hari, service level 90%):** siapkan stok
+**2.655 unit**, total safety stock **148 unit**, titik pesan ulang gabungan **1.150 unit** untuk 24
+produk. Contoh: Bright Stuff Niacinamide Oxyceramide Facial Cleanser 100ml → ramalan 243, safety
+stock 11, titik pesan ulang 102, siapkan 254.
+
+Uji kepekaan asumsi (produksi, data simulasi):
+
+| Lead time | Service level | Safety stock | Titik pesan ulang | Siapkan stok |
+|---|---|---|---|---|
+| 3 hari | 80% | 118 | 1.120 | 2.625 |
+| 3 hari | 90% | 148 | 1.150 | 2.655 |
+| 3 hari | 95% | 175 | 1.177 | 2.682 |
+| 7 hari | 90% | 221 | 2.544 | 2.728 |
+
+Batasan: sistem **belum mencatat stok fisik, harga, atau data pemasok**, sehingga angka ini target
+perencanaan (bukan pesanan otomatis) dan belum dikurangi isi gudang. Tidak ada optimasi biaya
+(EOQ). Pada mode data sistem, ekspor ditolak (409) karena data belum cukup.
+
 ---
 
 ## D. Implementasi
@@ -308,6 +344,9 @@ akurasi dunia nyata; ia mengukur kecocokan model pada pola data simulasi.
   otomatis per produk, dan pita ramalan. Dua mode: **data sistem** (kemunculan di kuesioner) dan
   **data simulasi** (90 hari, berlabel). Bila data belum cukup, ramalan disembunyikan dan halaman
   menampilkan peringatan.
+- **Saran stok** — kebutuhan 7 hari, safety stock (dari sebaran galat backtest), dan titik pesan
+  ulang, dengan asumsi lead time & service level yang bisa diubah admin. Bisa diunduh sebagai CSV
+  berlabel sumber data. Stok fisik belum tercatat, jadi angkanya target perencanaan.
 - **Tampilan** — desain “playful beauty editorial” Emina, responsif, loading/empty/error state,
   notifikasi sukses, dan konfirmasi hapus.
 
@@ -424,9 +463,10 @@ Model > baseline           : 0.967 vs 0.400 -> YA
 | recall@3 vs baseline | 0.445 vs 0.174 |
 | Hard-filter pass | 100% |
 | Fallback | 0 dari 20 profil |
-| Build & lint | Lulus (31 route) |
+| Build & lint | Lulus (32 route) |
 | Prediksi permintaan (data simulasi) | Akurasi backtest 14 hari **89,5%** (MAPE 10,5%); 5 model, 24 produk |
-| Prediksi permintaan (data sistem) | Produksi 4 hari / 12 kejadian (lokal 5/30) → `sufficient=false`, ramalan disembunyikan |
+| Saran stok (data simulasi) | Siapkan **2.655 unit**, safety stock 148, titik pesan ulang 1.150 (lead 3 hari, service 90%) |
+| Prediksi permintaan (data sistem) | Produksi 4 hari / 12 kejadian (lokal 5/30) → `sufficient=false`, ramalan dan saran stok disembunyikan |
 | Rutinitas & perbandingan | Diuji lewat API dan browser |
 | Overflow horizontal | Tidak ada pada viewport 390px dan desktop |
 

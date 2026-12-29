@@ -62,6 +62,14 @@ sistem belum mencapai 14 hari berisi data dan 50 kejadian, ramalan **disembunyik
 menampilkan peringatan — tidak ada angka yang dikarang. Logika ada di `src/lib/forecast.ts` (tanpa
 library tambahan).
 
+Di bawah grafik, halaman juga memberi **saran stok** dari ramalan itu: safety stock
+(`z × simpangan baku galat × √lead time`), titik pesan ulang (`rata-rata harian × lead time +
+safety stock`), dan jumlah yang perlu disiapkan untuk sepekan. Asumsi **lead time** (1–14 hari) dan
+**service level** (80/90/95%) bisa diubah admin, lalu tabel dihitung ulang. Saran ini bisa diunduh
+sebagai **CSV** (pemisah titik koma, desimal koma) yang selalu memuat catatan sumber data. Sistem
+belum mencatat stok fisik, jadi angkanya target perencanaan — bukan pesanan otomatis. Logika ada di
+`src/lib/stock.ts`.
+
 ---
 
 ## Teknologi
@@ -139,9 +147,11 @@ npm run start          # jalankan hasil build
 npm run lint           # ESLint
 npm run typecheck      # tsc --noEmit
 npm run eval           # evaluasi rekomendasi vs baseline popularitas
+npm run check:forecast # uji mesin ramalan (5 model) tanpa database
+npm run check:stock    # uji rumus saran stok + format CSV tanpa database
 npm run db:products    # sinkronkan katalog dari data/products.json tanpa menghapus data lain
 npm run db:demand      # (opsional) isi 90 hari data SIMULASI untuk halaman perkiraan permintaan
-npm run smoke          # uji asap 12 pemeriksaan; tambahkan URL untuk menguji hasil deploy
+npm run smoke          # uji asap 14 pemeriksaan; tambahkan URL untuk menguji hasil deploy
                        # contoh: npm run smoke -- https://uas-natisha.vercel.app
 ```
 
@@ -196,12 +206,14 @@ Rata-rata     : 330,6 unit/hari
 Ramalan 7 hari: 2.507 unit (pita ± 49,3)
 Backtest 14 hari: akurasi 89,5% (MAPE tertimbang 10,5%)
 Pilihan model : linear 10 produk, SES 7, Holt 4, minggu lalu 3, rata-rata 7 = 0
+Saran stok    : siapkan 2.655 unit, safety stock 148, titik pesan ulang 1.150
+                (asumsi lead time 3 hari, service level 90%)
 ```
 
 Porsi tiap produk mengikuti berapa kali produk itu muncul di hasil kuesioner (data
 `recommendations`), jadi contohnya dekat dengan aktivitas sistem. Mode **data sistem** di produksi
-baru punya 4 hari berisi data / 12 kejadian (lokal 5 hari / 30 kejadian), jadi ramalan
-disembunyikan. Angka di atas adalah hasil pada **DATA SIMULASI**, bukan penjualan nyata.
+baru punya 4 hari berisi data / 12 kejadian (lokal 5 hari / 30 kejadian), jadi ramalan dan saran
+stok disembunyikan. Angka di atas adalah hasil pada **DATA SIMULASI**, bukan penjualan nyata.
 
 ---
 
@@ -248,8 +260,8 @@ Rincian lengkap: `docs/PENGUJIAN.md` §6.
 | `docs/DESIGN.md` | Arsitektur, skema data, logika rekomendasi |
 | `docs/PENGUJIAN.md` | Hasil uji nyata (API, UI, aksesibilitas, deploy) + batasan |
 | `docs/DEPLOY.md` | Panduan deploy + hasil deploy 25–26 Desember 2026 |
-| `docs/SLIDE.md` | Kerangka slide, skrip demo 7 menit, 20 tanya jawab |
+| `docs/SLIDE.md` | Kerangka slide, skrip demo 7 menit, 25 tanya jawab |
 | `docs/CATATAN_DEMO.md` | Kartu hafalan demo + checklist persiapan sidang |
-| `docs/SCREENSHOT.md` | Daftar 22 screenshot dan cara mengambil ulang |
+| `docs/SCREENSHOT.md` | Daftar 23 screenshot dan cara mengambil ulang |
 | `docs/AGENT_LOG.md` | Catatan kerja per tahap (prompt, hasil, error) |
 | `docs/RENCANA.md` | Rencana & status pekerjaan |

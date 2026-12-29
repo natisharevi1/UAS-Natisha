@@ -19,7 +19,7 @@
 
 | Area | Skenario | Hasil |
 |---|---|---|
-| Build & kualitas kode | `npm run lint`, `npm run typecheck`, `npm run build` | exit 0; **31 route** dikompilasi |
+| Build & kualitas kode | `npm run lint`, `npm run typecheck`, `npm run build` | exit 0; **32 route** dikompilasi |
 | Halaman | `/`, `/kuesioner`, `/riwayat`, `/login`, `/register`, `/produk/[id]`, `/hasil/[id]`, `/admin`, `/admin/produk`, `/admin/katalog`, `/admin/kuesioner`, `/admin/aturan`, `/admin/perkiraan` | HTTP 200 semua |
 | Auth | login user & admin, `me`, logout | sesuai (role benar, 200) |
 | Role | tanpa sesi ke API admin, user biasa ke API admin | 401 dan 403 |
@@ -34,9 +34,10 @@
 | Unggah gambar | POST `/api/admin/upload` → GET URL → optimasi `/_next/image` | 201, 200 `image/png`, 200 |
 | Dashboard admin | total produk/pengguna/kuesioner/rekomendasi, top produk | cocok dengan isi DB |
 | UI browser | katalog + filter + pencarian, detail, kuesioner 5 langkah, hasil + rutinitas, riwayat + perbandingan, admin + aturan | berhasil |
-| Uji asap otomatis | `npm run smoke` (12 pemeriksaan) | 12/12 lolos |
+| Uji asap otomatis | `npm run smoke` (14 pemeriksaan) | 14/14 lolos |
 | Prediksi permintaan | API mode sistem & simulasi, 401/403/422, backtest 14 hari, 5 model | sesuai; akurasi simulasi 89,5% |
-| Deploy online | Vercel + Neon, `npm run smoke -- https://uas-natisha.vercel.app` | live, 12/12 lolos |
+| Saran stok | `npm run check:stock` (10 pemeriksaan), API lead/service, ekspor CSV | 10/10 lolos; CSV 28 baris; siapkan 2.655 unit |
+| Deploy online | Vercel + Neon, `npm run smoke -- https://uas-natisha.vercel.app` | live, 14/14 lolos |
 | Build tanpa database | `DATABASE_URL` diarahkan ke alamat mati, lalu `npm run build` | exit 0 (build tidak butuh DB) |
 | Evaluasi AI | `npm run eval` (rule-based vs baseline populer) | precision@3 0,967 vs 0,400 |
 
@@ -482,13 +483,13 @@ Uji tampilan dengan Chrome headless pada lebar 1280 px:
 Bukti gambar: `docs/screenshots/20-perkiraan-simulasi.png`,
 `21-perkiraan-sistem.png`, dan `22-perbandingan-model.png`.
 
-`npm run smoke` lokal (12 pemeriksaan): **12/12 lolos**, termasuk
+`npm run smoke` lokal (kini 14 pemeriksaan setelah §4.9): **14/14 lolos**, termasuk
 “GET /api/admin/demand-forecast sebagai admin — status 200, 24 produk, 29757 unit simulasi”.
 
 Uji ulang ke **produksi** setelah deploy (30 Desember 2026, `https://uas-natisha.vercel.app`):
 
 ```text
-npm run smoke -- https://uas-natisha.vercel.app   -> 12/12 lolos
+npm run smoke -- https://uas-natisha.vercel.app   -> 14/14 lolos
 GET /admin/perkiraan (admin)                      -> 200
 
 mode=simulation -> 200
@@ -509,6 +510,73 @@ mode=system -> 200
 
 Angka produksi hampir sama dengan lokal karena total volume contoh ditetapkan dan PRNG-nya tetap;
 bedanya hanya porsi antarproduk, yang mengikuti riwayat kuesioner masing-masing database.
+
+---
+
+### 4.9 Uji saran stok & ekspor CSV (30 Desember 2026)
+
+Fitur saran stok menambah **2 pemeriksaan** pada `npm run smoke` (total **14**) dan satu skrip
+deterministik baru `npm run check:stock` (10 pemeriksaan, tanpa database).
+
+```text
+OK     Tabel z untuk 80/90/95% — z=1.28,1.65,1.96, z(0,7)=null
+OK     Rumus saran stok (lead 3, service 90%) — safety=6 titik=36 siapkan=76
+OK     Total mengikuti jumlah baris — total={"need_week":70,"safety_stock":6,"reorder_point":36,"stock_target":76}
+OK     Service level naik → safety stock tidak turun — 5 ≤ 6 ≤ 7
+OK     Lead time naik → titik pesan ulang tidak turun — 25 ≤ 111
+OK     Produk tanpa riwayat dilewati, safety stock jadi 0 bila galat kosong — baris=2 safety=0 titik=12
+OK     Diurutkan dari siapkan stok terbesar — pertama=Besar
+OK     Validasi lead time & service level — default 3/0,9; '0' dan 'tiga' dan 0,7 ditolak
+OK     CSV memuat catatan DATA SIMULASI + total — baris=5, header="Produk;Kategori;Rata-rata per …"
+OK     Sel CSV berisi ; dan kutip dibungkus — ok
+
+10/10 pemeriksaan lolos.
+```
+
+Uji API pada build produksi lokal (`http://127.0.0.1:3100`, data simulasi lokal):
+
+```text
+GET ?mode=simulation&lead=3&service=0.9   -> 200
+   stock.rows 24, need_week 2.498, safety 151, titik pesan 1.155, siapkan 2.649
+GET ?mode=simulation&lead=7&service=0.9   -> 200
+   need_week 2.498, safety 222, titik pesan 2.549, siapkan 2.720
+GET ?mode=simulation&lead=99              -> 422
+   {"error":"Lead time harus angka bulat 1–14 hari."}
+GET /export?mode=simulation&lead=3        -> 200 text/csv, 28 baris
+   filename="saran-stok-simulasi.csv"
+   baris 1: # Saran stok dari DATA SIMULASI — bukan penjualan nyata. Dibuat 2026-12-29.
+   baris 2: # Asumsi: lead time 3 hari, service level 90% (z = 1,65), horizon 7 hari.
+   baris terakhir: TOTAL;;;2498;151;1155;2649;;
+GET ?mode=system                          -> 200, stock=null, sufficient=false
+GET /export?mode=system                   -> 409 "Data belum cukup untuk saran stok: …"
+```
+
+Uji tampilan Chrome headless (1280 px):
+
+- Panel **Saran stok** tampil di bawah tabel produk: 3 angka total, pemilih lead time & service
+  level, tombol **Unduh CSV**, tabel 10 produk teratas (nama panjang tampil dua baris).
+- Mengubah lead time menjadi 7 hari langsung menghitung ulang: 2.720 unit, safety 222, titik pesan
+  2.549; tautan CSV ikut berubah menjadi `lead=7`.
+- Mode **data sistem**: panel saran stok dan tombol CSV hilang (data belum cukup).
+- Tidak ada overflow horizontal (tabel 735 px = lebar kotak 735 px) dan tidak ada error konsol.
+
+Uji ulang ke **produksi** setelah deploy (`https://uas-natisha.vercel.app`, data simulasi Neon):
+
+```text
+lead 3 / service 90% : need_week 2.507, safety 148, titik pesan 1.150, siapkan 2.655
+   contoh: Bright Stuff Niacinamide Oxyceramide Facial Cleanser 100ml
+           ramalan 243, safety 11, titik pesan 102, siapkan 254
+lead 7 / service 90% : safety 221, titik pesan 2.544, siapkan 2.728
+lead 3 / service 95% : safety 175, titik pesan 1.177, siapkan 2.682
+lead 3 / service 80% : safety 118, titik pesan 1.120, siapkan 2.625
+GET /export?mode=simulation -> 200 text/csv, 28 baris, TOTAL;;;2507;148;1150;2655;;
+GET /export?mode=system     -> 409 (data 4 hari/12 kejadian)
+GET ?mode=simulation&lead=0 -> 422 (validasi)
+GET /export tanpa sesi      -> 401
+npm run smoke -- https://uas-natisha.vercel.app -> 14/14 lolos
+```
+
+Bukti gambar: `docs/screenshots/23-saran-stok.png` (potongan panel, 984×1021).
 
 ---
 
@@ -546,7 +614,7 @@ sehingga evaluasi mengukur konsistensi internal sistem, bukan kepuasan pengguna 
 ## 6. Batasan yang Diketahui
 
 1. Uji fungsional lengkap dilakukan di lokal; di hosting publik (Vercel + Neon) sudah diuji ulang
-   alur utama + 12 pemeriksaan uji asap, tetapi belum diuji pada banyak pengguna/perangkat nyata.
+   alur utama + 14 pemeriksaan uji asap, tetapi belum diuji pada banyak pengguna/perangkat nyata.
 2. Upload gambar disimpan di filesystem; di hosting serverless file bisa hilang setelah redeploy.
    Untuk produksi gunakan kolom URL gambar.
 3. Tabel admin (produk & kuesioner) memakai `overflow-x-auto` pada layar sempit; konten tetap
@@ -563,3 +631,6 @@ sehingga evaluasi mengukur konsistensi internal sistem, bukan kepuasan pengguna 
    dari backtest pada data simulasi berlabel — porsi antarproduknya mengikuti riwayat kuesioner,
    tetapi angkanya tetap buatan, bukan validasi di dunia nyata. Pemilihan model memakai 14 hari
    uji, pita ramalan hanya perkiraan kasar, dan musiman panjang (mis. Ramadan) belum ditangani.
+8. Saran stok memakai **asumsi** lead time dan service level yang dipilih admin, bukan data
+   pemasok. Sistem belum mencatat stok fisik, harga, atau biaya simpan, sehingga angka adalah
+   target perencanaan (belum dikurangi isi gudang) dan tidak ada optimasi biaya (EOQ).

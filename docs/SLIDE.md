@@ -121,6 +121,9 @@ Sisipkan tangkapan layar atau demo langsung:
   untuk 10 dari 24 produk.
 - Pita ramalan ditampilkan sebagai **perkiraan kasar** dari sebaran galat, bukan jaminan.
 - Porsi contoh mengikuti produk yang sering muncul di hasil kuesioner.
+- Dari ramalan itu dibuat **saran stok**: safety stock, titik pesan ulang, dan jumlah yang perlu
+  disiapkan. Asumsi lead time (3 hari) dan service level (90%) bisa diubah, lalu diunduh sebagai
+  **CSV** berlabel sumber data. Stok fisik belum tercatat, jadi ini target, bukan pesanan otomatis.
 - Kejujuran: bila data < 14 hari/50 kejadian, ramalan **disembunyikan**, bukan dikarang.
 
 ### Slide 14 — Penutup
@@ -147,16 +150,18 @@ Sisipkan tangkapan layar atau demo langsung:
 atau jalankan aplikasi di laptop (`npm run dev` + PostgreSQL lokal, lihat `README.md`).
 
 **Bila ada sisa waktu / diminta melihat fitur tambahan (±40 detik):** login admin → menu
-**Perkiraan Permintaan** → mode **Data simulasi** → tunjuk grafik + angka akurasi → klik **Data
-sistem** → tunjuk peringatan “Data belum cukup”. Kalimat: “Kami tidak mengarang penjualan; data
-sistem masih sedikit, jadi ramalan disembunyikan.”
+**Perkiraan Permintaan** → mode **Data simulasi** → tunjuk grafik + angka akurasi → gulir ke
+**Saran stok** → ubah lead time menjadi 7 hari (angka naik menjadi 2.728) → klik **Unduh CSV** →
+kembali ke **Data sistem** → tunjuk peringatan “Data belum cukup”. Kalimat: “Kami tidak mengarang
+penjualan; saran stok memakai asumsi yang ditulis terbuka, dan pada data sistem ramalan
+disembunyikan.”
 
-**Kartu hafalan & checklist hari-H:** `docs/CATATAN_DEMO.md` (alur klik, kalimat, 8 tanya jawab
+**Kartu hafalan & checklist hari-H:** `docs/CATATAN_DEMO.md` (alur klik, kalimat, 9 tanya jawab
 utama, dan urutan cadangan bila ada yang gagal).
 
 ---
 
-## 3. 22 Tanya Jawab
+## 3. 25 Tanya Jawab
 
 1. **Kenapa tidak memakai cosine?**
    Aturan berbobot lebih mudah dijelaskan, deterministik, dan tidak butuh data historis.
@@ -217,6 +222,15 @@ utama, dan urutan cadangan bila ada yang gagal).
     data, bukan ditulis manual. Pada uji deterministik, deret `100 + 2t` menghasilkan intersep 100
     dan kemiringan 2, lalu ramalan hari ke-61 tepat 220. Model ini ikut dipilih otomatis bila
     MAPE-nya terkecil untuk suatu produk.
+24. **Dari mana angka safety stock dan titik pesan ulang?**
+    Dari galat backtest produk itu sendiri: safety stock = z × simpangan baku galat × √lead time;
+    titik pesan ulang = rata-rata harian × lead time + safety stock. Lead time dan service level
+    adalah asumsi yang bisa diubah admin (3 hari/90% sebagai nilai awal), bukan data pemasok. Pada
+    data simulasi hasilnya 2.655 unit disiapkan, safety stock 148, titik pesan 1.150.
+25. **Apakah saran stok bisa langsung dipakai belanja?**
+    Belum. Sistem tidak mencatat stok fisik, harga, atau biaya simpan, jadi angka adalah target
+    perencanaan dan belum dikurangi isi gudang; tidak ada optimasi biaya (EOQ). CSV-nya memuat
+    catatan “DATA SIMULASI, bukan penjualan nyata” agar tidak salah dipakai.
 
 ---
 

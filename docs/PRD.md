@@ -172,6 +172,7 @@ Pembatasan dilakukan di server (401/403), bukan hanya di UI.
 | F-19 | Dua sumber data: aktivitas sistem dan simulasi 90 hari (berlabel) |
 | F-20 | Backtest 14 hari yang sama untuk semua model + MAPE, MAE, RMSE, bias; sembunyikan ramalan bila data < 14 hari/50 kejadian |
 | F-21 | Pemilihan model otomatis per produk (MAPE terkecil) + pita ramalan dari galat backtest |
+| F-22 | Saran stok: kebutuhan 7 hari, safety stock, titik pesan ulang, dengan asumsi lead time & service level yang bisa diubah + ekspor CSV |
 
 ---
 
@@ -249,7 +250,8 @@ Aturan prioritas bawaan: 4 aturan (jerawat, kulit berminyak, sensitif bebas parf
 - [x] Evaluasi AI terdokumentasi dengan angka nyata.
 - [x] Dokumentasi pengujian, laporan, slide, dan screenshot diperbarui.
 - [x] Prediksi permintaan berjalan dengan dua mode dan ambang kelayakan data yang jujur.
-- [x] Deploy online di Vercel + Neon (`https://uas-natisha.vercel.app`, uji asap 12/12 lolos).
+- [x] Saran stok (safety stock, titik pesan ulang) dengan asumsi yang bisa diubah + ekspor CSV.
+- [x] Deploy online di Vercel + Neon (`https://uas-natisha.vercel.app`, uji asap 14/14 lolos).
 
 ---
 

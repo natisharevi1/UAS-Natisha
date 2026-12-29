@@ -3,7 +3,7 @@
 Panduan ini dipakai untuk langkah **3.10 Deploy** (Vercel + Neon + GitHub). Hanya bagian yang
 memang bisa dijalankan yang ditulis; tidak ada langkah yang diklaim sudah berhasil sebelum dicoba.
 **Status saat dokumen ini diperbarui: deploy online SUDAH dilakukan** pada 25 Desember 2026 —
-aplikasi live di <https://uas-natisha.vercel.app> (Vercel + Neon) dan uji asap 12/12 lolos (§4.1).
+aplikasi live di <https://uas-natisha.vercel.app> (Vercel + Neon) dan uji asap 14/14 lolos (§4.1).
 Alur database kosong → `init-db` → aplikasi juga disimulasikan lokal dan lulus (§1.1).
 
 > **Aturan keamanan:** jangan menempelkan connection string, token GitHub, atau `SESSION_SECRET`
@@ -31,7 +31,7 @@ Semua diperiksa pada repo lokal, bukan diklaim:
 | Nama environment variable cocok | pencarian `process.env.*` di `src/` & `scripts/` | Hanya `DATABASE_URL`, `DATABASE_SSL`, `SESSION_SECRET`, `COOKIE_SECURE`, `NODE_ENV` — keempat yang wajib sudah ada di tabel §3 |
 | Cookie sesi di HTTPS | `src/lib/auth.ts` | `Secure` mengikuti `COOKIE_SECURE`; `HttpOnly` + `SameSite=Lax` selalu aktif |
 | Rahasia tidak ikut repo | `git ls-files` | Hanya `.env.example`; `.env*` lain diabaikan `.gitignore` |
-| Skrip uji asap tersedia | `npm run smoke` | 12 pemeriksaan (lihat §4.1) |
+| Skrip uji asap tersedia | `npm run smoke` | 14 pemeriksaan (lihat §4.1) |
 
 Batasan yang tetap berlaku: unggah gambar ke filesystem tidak permanen di Vercel (§3), dan kategori
 toner/serum/masker belum tersedia.
@@ -201,7 +201,7 @@ data publik, penolakan tamu, login, data milik pengguna, dan penolakan API admin
 npm run smoke -- https://uas-natisha.vercel.app
 ```
 
-Yang diharapkan (12 pemeriksaan):
+Yang diharapkan (14 pemeriksaan):
 
 ```text
 OK     Landing /
@@ -211,11 +211,13 @@ OK     GET /api/assessments tanpa sesi = 401 — status 401
 OK     GET /api/admin/dashboard tanpa sesi = 401 — status 401
 OK     GET /api/admin/demand-forecast tanpa sesi = 401 — status 401
 OK     POST /api/auth/login demo — status 200, cookie ada
-OK     GET /api/assessments dengan sesi — 3 hasil, terbaru #1
-OK     Halaman /hasil/1 — status 200
+OK     GET /api/assessments dengan sesi — 4 hasil, terbaru #5
+OK     Halaman /hasil/5 — status 200
 OK     GET /api/admin/dashboard sebagai pengguna = 403 — status 403
 OK     GET /api/admin/demand-forecast sebagai pengguna = 403 — status 403
 OK     GET /api/admin/demand-forecast sebagai admin — 24 produk, 29757 unit simulasi
+OK     GET /api/admin/demand-forecast/export (CSV) — status 200, text/csv, 28 baris
+OK     GET /api/admin/demand-forecast lead=99 = 422 — status 422
 ```
 
 Jumlah hasil bisa berbeda bila database baru di-seed (3 hasil dummy) atau sudah dipakai (data lokal
@@ -280,7 +282,7 @@ Catat hasil nyata (tanggal, URL, langkah yang gagal) di `docs/AGENT_LOG.md`.
 ## 6. Setelah Deploy Berhasil
 
 1. Salin URL publik ke `README.md` (bagian atas) dan `docs/AGENT_LOG.md`.
-2. Catat hasil smoke test otomatis (12 pemeriksaan) dan manual (11 langkah) di `docs/AGENT_LOG.md`
+2. Catat hasil smoke test otomatis (14 pemeriksaan) dan manual (11 langkah) di `docs/AGENT_LOG.md`
    + `docs/PENGUJIAN.md`.
 3. Commit:
    ```powershell
@@ -305,7 +307,7 @@ Catat hasil nyata (tanggal, URL, langkah yang gagal) di `docs/AGENT_LOG.md`.
 - [x] Database Neon berisi 9 tabel, 24 produk Emina, 2 akun demo, 5 pertanyaan, 4 aturan, dan 2.160 baris data simulasi permintaan.
 - [x] Repo GitHub berisi seluruh commit, tanpa `.env`/rahasia.
 - [x] Vercel deploy sukses dengan 4 environment variable.
-- [x] `npm run smoke -- https://uas-natisha.vercel.app` melaporkan 12/12 lolos.
+- [x] `npm run smoke -- https://uas-natisha.vercel.app` melaporkan 14/14 lolos.
 - [x] 12 langkah uji manual lulus (11 langkah 26 Des + 1 langkah prediksi 29 Des; rincian di bawah).
 - [x] URL publik dicatat di README & AGENT_LOG.
 - [x] `.env.deploy.local` tidak ikut ter-commit (tetap di komputer, diabaikan Git).
@@ -326,6 +328,7 @@ Catat hasil nyata (tanggal, URL, langkah yang gagal) di `docs/AGENT_LOG.md`.
 | 10 | Kelola aturan | `GET /api/admin/rules` 200, 4 aturan (tidak diubah di produksi) |
 | 11 | Logout / tamu | `GET /api/assessments` tanpa sesi 401; pengguna biasa ke API admin 403 |
 | 12 | `/admin/perkiraan` (30 Des 2026) | Halaman 200; mode **Data simulasi**: 29.757 unit/90 hari, ramalan 7 hari 2.507 unit (pita ± 49,3), akurasi 89,5%, 5 model, 24 produk; panel perbandingan model tampil; mode **Data sistem**: 4 hari/12 kejadian → `sufficient=false`, ramalan disembunyikan |
+| 13 | `/admin/perkiraan` → **Saran stok** (30 Des 2026) | Panel 200: siapkan 2.655 unit, safety stock 148, titik pesan 1.150 (lead 3 hari, service 90%); ubah lead time 7 hari → 2.728; CSV 28 baris `text/csv`; mode sistem: panel & tombol CSV hilang, ekspor 409 |
 
 Catatan jujur:
 
