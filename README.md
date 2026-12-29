@@ -28,7 +28,7 @@ mengelola katalog, pertanyaan kuesioner, dan aturan prioritas produk tanpa mengu
 |---|---|
 | Pengunjung | Katalog 24 produk Emina, pencarian, filter kategori & jenis kulit, halaman detail produk (deskripsi, manfaat, jenis kulit, bahan), daftar & masuk akun |
 | Pengguna | Kuesioner 5 langkah (termasuk sensitivitas) dengan progress bar & validasi, hasil 3 rekomendasi + persentase kecocokan + alasan, kartu produk berisi manfaat & jenis kulit yang sesuai, panduan rutinitas pagi/malam, riwayat hasil (terbaru di atas) dengan detail profil, perbandingan dua hasil, ulangi kuesioner, disclaimer |
-| Admin | Dashboard (total produk/pengguna/kuesioner/rekomendasi, grafik aktivitas 7 hari, produk sering direkomendasikan, aktivitas terbaru), katalog, kelola produk (tambah/ubah/hapus/cari/filter/unggah gambar), kelola kuesioner (tambah/ubah/hapus/urutkan pertanyaan & pilihan, atur bobot), kelola aturan prioritas produk (tambah/ubah/hapus, pilih produk terkait) |
+| Admin | Dashboard (total produk/pengguna/kuesioner/rekomendasi, grafik aktivitas 7 hari, produk sering direkomendasikan, aktivitas terbaru), katalog, kelola produk (tambah/ubah/hapus/cari/filter/unggah gambar), kelola kuesioner (tambah/ubah/hapus/urutkan pertanyaan & pilihan, atur bobot), kelola aturan prioritas produk (tambah/ubah/hapus, pilih produk terkait), **perkiraan permintaan** (ramalan 7 hari per produk + akurasi backtest, dua mode: data sistem & data simulasi) |
 | Umum | Sesi login aman (cookie HttpOnly), validasi input di server, pengecekan kepemilikan data, tampilan responsif, loading/empty/error state, notifikasi sukses, konfirmasi hapus |
 
 ### Cara AI bekerja (ringkas)
@@ -43,6 +43,21 @@ mengelola katalog, pertanyaan kuesioner, dan aturan prioritas produk tanpa mengu
 5. Ambil 3 teratas; seri dipecah dengan popularitas lalu id (deterministik, tanpa `Math.random`).
 6. Bila semua skor 0 → mode `popular_fallback`; bila katalog kosong → mode `no_candidate`.
 7. Semua logika ada di `src/lib/recommender.ts`; API dan skrip evaluasi memanggil fungsi yang sama.
+
+### Prediksi permintaan (fitur tambahan)
+
+Halaman `/admin/perkiraan` meramalkan permintaan **7 hari ke depan** per produk dengan dua sumber data:
+
+| Mode | Sumber | Sifat |
+|---|---|---|
+| **Data simulasi** | Tabel `demand_simulation` (90 hari, dibuat skrip `npm run db:demand`) | **DATA SIMULASI** — bukan penjualan nyata, dipakai untuk demonstrasi model |
+| **Data sistem** | Jumlah kemunculan produk di `recommendations` per hari | Data nyata, tetapi hanya tanda minat — **bukan penjualan** |
+
+Metode: **Holt** (rata-rata eksponensial + tren) × pola hari dalam minggu, diuji dengan
+**backtest 14 hari** (model hanya melihat data sebelum hari uji). Galat dilaporkan sebagai MAPE
+tertimbang = total |ramalan − aktual| ÷ total aktual. Bila data sistem belum mencapai 14 hari
+berisi data dan 50 kejadian, ramalan **disembunyikan** dan halaman menampilkan peringatan —
+tidak ada angka yang dikarang. Logika ada di `src/lib/forecast.ts` (tanpa library tambahan).
 
 ---
 
@@ -59,7 +74,7 @@ Struktur folder:
 
 ```text
 loreal-skinmatch/                 # nama folder lama, isi sudah Emina × SkinMatch
-├─ db/schema.sql                  # users, products, quiz_questions, assessments, recommendations, feedback, recommendation_rules, recommendation_rule_products
+├─ db/schema.sql                  # users, products, quiz_questions, assessments, recommendations, feedback, recommendation_rules, recommendation_rule_products, demand_simulation
 ├─ data/products.json             # 24 produk Emina
 ├─ data/quiz-questions.json       # 5 pertanyaan kuesioner bawaan
 ├─ data/recommendation-rules.json # 4 aturan prioritas bawaan
@@ -68,11 +83,12 @@ loreal-skinmatch/                 # nama folder lama, isi sudah Emina × SkinMat
 ├─ scripts/init-db.mjs            # buat ulang tabel + seed
 ├─ scripts/migrate-features.mjs   # migrasi aman untuk fitur baru (tanpa hapus data)
 ├─ scripts/eval-recommender.ts    # evaluasi rule-based vs baseline popularitas
+├─ scripts/seed-demand.mjs        # isi 90 hari data SIMULASI permintaan (bukan penjualan nyata)
 ├─ src/app/(site)/                # halaman pengguna: katalog, produk/[id], kuesioner, hasil/[id], riwayat, login, register
-├─ src/app/admin/                 # dashboard, katalog, produk, kuesioner, aturan
+├─ src/app/admin/                 # dashboard, katalog, produk, kuesioner, aturan, perkiraan
 ├─ src/app/api/                   # route handler JSON
 ├─ src/components/                # Navbar, Footer, ProductCard, RecommendationCard, RoutineGuide, ComparePanel, RuleProductPicker, dll.
-└─ src/lib/                       # recommender.ts, rules.ts, routine.ts, quiz-config.ts, db.ts, auth.ts, validation.ts, labels.ts, types.ts
+└─ src/lib/                       # recommender.ts, forecast.ts, rules.ts, routine.ts, quiz-config.ts, db.ts, auth.ts, validation.ts, labels.ts, types.ts
 ```
 
 ---
@@ -120,7 +136,8 @@ npm run lint           # ESLint
 npm run typecheck      # tsc --noEmit
 npm run eval           # evaluasi rekomendasi vs baseline popularitas
 npm run db:products    # sinkronkan katalog dari data/products.json tanpa menghapus data lain
-npm run smoke          # uji asap 9 pemeriksaan; tambahkan URL untuk menguji hasil deploy
+npm run db:demand      # (opsional) isi 90 hari data SIMULASI untuk halaman perkiraan permintaan
+npm run smoke          # uji asap 12 pemeriksaan; tambahkan URL untuk menguji hasil deploy
                        # contoh: npm run smoke -- https://uas-natisha.vercel.app
 ```
 
@@ -148,6 +165,7 @@ npm run smoke          # uji asap 9 pemeriksaan; tambahkan URL untuk menguji has
 | `/admin/produk` | Kelola produk |
 | `/admin/kuesioner` | Kelola pertanyaan kuesioner |
 | `/admin/aturan` | Kelola aturan prioritas produk |
+| `/admin/perkiraan` | Prediksi permintaan 7 hari (mode data sistem / data simulasi) |
 
 `/quiz` dan `/produk` dipertahankan sebagai redirect agar tautan lama tetap jalan.
 
@@ -165,6 +183,18 @@ Jumlah aturan bonus: 4 (dari data/recommendation-rules.json)
 ```
 
 Angka berasal dari output nyata `npm run eval`; rincian ada di `docs/PENGUJIAN.md`.
+
+Prediksi permintaan (`/admin/perkiraan`, mode **data simulasi** — 90 hari data buatan):
+
+```text
+Total 90 hari : 29.757 unit
+Rata-rata     : 330,6 unit/hari
+Ramalan 7 hari: 2.386 unit
+Backtest 14 hari: akurasi 93,3% (MAPE tertimbang)
+```
+
+Mode **data sistem** hanya punya 5 hari berisi data / 30 kejadian, jadi ramalan disembunyikan.
+Angka di atas adalah hasil pada **DATA SIMULASI**, bukan penjualan nyata.
 
 ---
 
@@ -192,6 +222,11 @@ Angka berasal dari output nyata `npm run eval`; rincian ada di `docs/PENGUJIAN.m
 4. Evaluasi AI memakai ground truth dummy, sehingga mengukur konsistensi internal sistem, bukan
    kepuasan pengguna nyata.
 5. Fitur rating 1–5 sudah dihapus dari UI/API; tabel `feedback` hanya tersisa di schema.
+6. Prediksi permintaan **bukan ramalan penjualan**: sistem tidak punya data transaksi. Mode
+   "data sistem" hanya menghitung kemunculan produk di hasil kuesioner (data 5 hari / 30 kejadian
+   saat ini, terlalu sedikit), sehingga halaman menampilkan peringatan dan menyembunyikan ramalan.
+   Mode "data simulasi" memakai 90 hari data buatan berlabel **DATA SIMULASI**; akurasi backtest
+   (93,3%) mengukur kecocokan model pada data simulasi itu, bukan akurasi di dunia nyata.
 
 Rincian lengkap: `docs/PENGUJIAN.md` §6.
 
@@ -208,6 +243,6 @@ Rincian lengkap: `docs/PENGUJIAN.md` §6.
 | `docs/DEPLOY.md` | Panduan deploy + hasil deploy 25–26 Desember 2026 |
 | `docs/SLIDE.md` | Kerangka slide, skrip demo 7 menit, 20 tanya jawab |
 | `docs/CATATAN_DEMO.md` | Kartu hafalan demo + checklist persiapan sidang |
-| `docs/SCREENSHOT.md` | Daftar 19 screenshot dan cara mengambil ulang |
+| `docs/SCREENSHOT.md` | Daftar 21 screenshot dan cara mengambil ulang |
 | `docs/AGENT_LOG.md` | Catatan kerja per tahap (prompt, hasil, error) |
 | `docs/RENCANA.md` | Rencana & status pekerjaan |

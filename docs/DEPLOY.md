@@ -3,7 +3,7 @@
 Panduan ini dipakai untuk langkah **3.10 Deploy** (Vercel + Neon + GitHub). Hanya bagian yang
 memang bisa dijalankan yang ditulis; tidak ada langkah yang diklaim sudah berhasil sebelum dicoba.
 **Status saat dokumen ini diperbarui: deploy online SUDAH dilakukan** pada 25 Desember 2026 —
-aplikasi live di <https://uas-natisha.vercel.app> (Vercel + Neon) dan uji asap 9/9 lolos (§4.1).
+aplikasi live di <https://uas-natisha.vercel.app> (Vercel + Neon) dan uji asap 12/12 lolos (§4.1).
 Alur database kosong → `init-db` → aplikasi juga disimulasikan lokal dan lulus (§1.1).
 
 > **Aturan keamanan:** jangan menempelkan connection string, token GitHub, atau `SESSION_SECRET`
@@ -31,7 +31,7 @@ Semua diperiksa pada repo lokal, bukan diklaim:
 | Nama environment variable cocok | pencarian `process.env.*` di `src/` & `scripts/` | Hanya `DATABASE_URL`, `DATABASE_SSL`, `SESSION_SECRET`, `COOKIE_SECURE`, `NODE_ENV` — keempat yang wajib sudah ada di tabel §3 |
 | Cookie sesi di HTTPS | `src/lib/auth.ts` | `Secure` mengikuti `COOKIE_SECURE`; `HttpOnly` + `SameSite=Lax` selalu aktif |
 | Rahasia tidak ikut repo | `git ls-files` | Hanya `.env.example`; `.env*` lain diabaikan `.gitignore` |
-| Skrip uji asap tersedia | `npm run smoke` | 9 pemeriksaan (lihat §4.1) |
+| Skrip uji asap tersedia | `npm run smoke` | 12 pemeriksaan (lihat §4.1) |
 
 Batasan yang tetap berlaku: unggah gambar ke filesystem tidak permanen di Vercel (§3), dan kategori
 toner/serum/masker belum tersedia.
@@ -62,7 +62,7 @@ toner/serum/masker belum tersedia.
    ```
    Harus muncul (angka mengikuti data saat ini):
    ```text
-   [ok] 21 perintah SQL dijalankan (tabel dibuat ulang).
+   [ok] 24 perintah SQL dijalankan (tabel dibuat ulang).
    [ok] 2 akun demo dibuat: admin@skinmatch.demo, user@skinmatch.demo
    [ok] 24 produk Emina dimasukkan.
    [ok] 5 pertanyaan kuesioner dimasukkan.
@@ -70,6 +70,12 @@ toner/serum/masker belum tersedia.
    [ok] 3 contoh riwayat kuesioner dummy dimasukkan.
    [verifikasi] produk : 24, pengguna : 2, pertanyaan : 5, kuesioner : 3
    ```
+   Lalu (opsional) isi data simulasi untuk halaman prediksi permintaan:
+   ```powershell
+   node --env-file=.env.deploy.local scripts/seed-demand.mjs
+   ```
+   Skrip ini membuat tabel `demand_simulation` bila belum ada dan mengisi 90 hari data
+   **SIMULASI** (24 produk × 90 hari = 2.160 baris). Aman dijalankan berulang; hasilnya sama.
    `init-db` bersifat **destruktif** (menghapus lalu membuat ulang tabel). Untuk memperbarui
    katalog tanpa menghapus pengguna/riwayat, gunakan:
    ```powershell
@@ -195,7 +201,7 @@ data publik, penolakan tamu, login, data milik pengguna, dan penolakan API admin
 npm run smoke -- https://uas-natisha.vercel.app
 ```
 
-Yang diharapkan (9 pemeriksaan):
+Yang diharapkan (12 pemeriksaan):
 
 ```text
 OK     Landing /
@@ -203,15 +209,19 @@ OK     GET /api/products — 24 produk
 OK     GET /api/quiz-questions — 5 pertanyaan aktif
 OK     GET /api/assessments tanpa sesi = 401 — status 401
 OK     GET /api/admin/dashboard tanpa sesi = 401 — status 401
+OK     GET /api/admin/demand-forecast tanpa sesi = 401 — status 401
 OK     POST /api/auth/login demo — status 200, cookie ada
 OK     GET /api/assessments dengan sesi — 3 hasil, terbaru #1
 OK     Halaman /hasil/1 — status 200
 OK     GET /api/admin/dashboard sebagai pengguna = 403 — status 403
+OK     GET /api/admin/demand-forecast sebagai pengguna = 403 — status 403
+OK     GET /api/admin/demand-forecast sebagai admin — 24 produk, 29757 unit simulasi
 ```
 
 Jumlah hasil bisa berbeda bila database baru di-seed (3 hasil dummy) atau sudah dipakai (data lokal
 berisi 10 hasil). Akun demo dapat diganti:
-`SMOKE_EMAIL=... SMOKE_PASSWORD=... npm run smoke -- https://...`
+`SMOKE_EMAIL=... SMOKE_PASSWORD=... npm run smoke -- https://...` (akun admin:
+`SMOKE_ADMIN_EMAIL`, `SMOKE_ADMIN_PASSWORD`).
 
 ### 4.3 Hasil deploy 25 Desember 2026 (nyata)
 
@@ -254,7 +264,9 @@ Catat hasil nyata (tanggal, URL, langkah yang gagal) di `docs/AGENT_LOG.md`.
 |---|---|---|
 | Muncul “Log in to Vercel” / “Protected by Vercel Authentication” saat membuka situs | Memakai URL **deployment pratinjau** (`*-<kode>-<akun>.vercel.app`), bukan domain produksi | Buka domain produksi `https://uas-natisha.vercel.app`. URL deployment memang dilindungi **Deployment Protection** (Project → Settings → Deployment Protection → Vercel Authentication = *Require Log In*). Jangan dimatikan kecuali memang ingin pratinjau bisa diakses publik |
 | Build Vercel gagal: `DATABASE_URL` undefined | env belum diisi untuk Production | Isi env, **Redeploy** |
-| API 500 / “relation does not exist” | tabel belum dibuat di Neon | Jalankan `init-db.mjs` dengan `DATABASE_URL` Neon + `DATABASE_SSL=true` |
+| API 500 / "relation does not exist" | tabel belum dibuat di Neon | Jalankan `init-db.mjs` dengan `DATABASE_URL` Neon + `DATABASE_SSL=true` |
+| `/admin/perkiraan` kosong / error `demand_simulation` tidak ada | tabel simulasi belum dibuat di database itu | Jalankan `node --env-file=.env.deploy.local scripts/seed-demand.mjs` (membuat tabel + 90 hari data simulasi) |
+| Halaman perkiraan menampilkan “Data belum cukup” | mode data sistem hanya punya sedikit hari berisi data | Normal untuk prototipe; gunakan mode **Data simulasi**, atau kumpulkan minimal 14 hari/50 kejadian |
 | API 500 saat koneksi | SSL/connection string salah | Pastikan `?sslmode=require` dan `DATABASE_SSL=true`; coba direct vs pooled |
 | Login berhasil tapi sesi hilang | `COOKIE_SECURE`/domain | Di Vercel isi `COOKIE_SECURE=true`; akses lewat HTTPS |
 | Halaman admin terbuka untuk user | bug otorisasi | Cek `requireAdmin` di route; jangan hanya menyembunyikan menu |
@@ -268,7 +280,7 @@ Catat hasil nyata (tanggal, URL, langkah yang gagal) di `docs/AGENT_LOG.md`.
 ## 6. Setelah Deploy Berhasil
 
 1. Salin URL publik ke `README.md` (bagian atas) dan `docs/AGENT_LOG.md`.
-2. Catat hasil smoke test otomatis (9 pemeriksaan) dan manual (11 langkah) di `docs/AGENT_LOG.md`
+2. Catat hasil smoke test otomatis (12 pemeriksaan) dan manual (11 langkah) di `docs/AGENT_LOG.md`
    + `docs/PENGUJIAN.md`.
 3. Commit:
    ```powershell
@@ -290,10 +302,10 @@ Catat hasil nyata (tanggal, URL, langkah yang gagal) di `docs/AGENT_LOG.md`.
 ## 7. Checklist Deploy
 
 - [x] Akun Neon, GitHub, Vercel siap.
-- [x] Database Neon berisi 8 tabel, 24 produk Emina, 2 akun demo, 5 pertanyaan, dan 4 aturan.
+- [x] Database Neon berisi 9 tabel, 24 produk Emina, 2 akun demo, 5 pertanyaan, 4 aturan, dan 2.160 baris data simulasi permintaan.
 - [x] Repo GitHub berisi seluruh commit, tanpa `.env`/rahasia.
 - [x] Vercel deploy sukses dengan 4 environment variable.
-- [x] `npm run smoke -- https://uas-natisha.vercel.app` melaporkan 9/9 lolos.
+- [x] `npm run smoke -- https://uas-natisha.vercel.app` melaporkan 12/12 lolos.
 - [x] 11 langkah uji manual lulus (rincian di bawah).
 - [x] URL publik dicatat di README & AGENT_LOG.
 - [x] `.env.deploy.local` tidak ikut ter-commit (tetap di komputer, diabaikan Git).

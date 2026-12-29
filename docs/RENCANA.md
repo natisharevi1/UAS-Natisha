@@ -23,7 +23,8 @@
 | **P1 (penting)** | Riwayat & detail hasil, dashboard admin, katalog publik, empty/error state, UI responsif, laporan & slide | ✅ Selesai |
 | **P2 (tambahan)** | Filter katalog, desain Emina, 12 produk tambahan, screenshot otomatis | ✅ Selesai |
 | **P3 (personalization)** | Pertanyaan sensitivitas, alasan per produk, rutinitas pagi/malam, riwayat detail, perbandingan, aturan rekomendasi admin | ✅ Selesai |
-| **Deploy** | Neon + GitHub + Vercel, smoke test URL publik | ✅ Selesai (9/9 lolos) |
+| **P4 (prediksi)** | Prediksi permintaan 7 hari (Holt + pola mingguan), backtest MAPE, dua mode: sistem & simulasi | ✅ Selesai |
+| **Deploy** | Neon + GitHub + Vercel, smoke test URL publik | ✅ Selesai (12/12 lolos) |
 
 Fitur **rating 1–5 dihapus** dari UI/API; tabel `feedback` hanya tersisa di skema.
 
@@ -35,7 +36,7 @@ Fitur **rating 1–5 dihapus** dari UI/API; tabel `feedback` hanya tersisa di sk
 |---|---|---|---|
 | **M0** | Cek alat & akun | Node.js v26.15.1, Git 2.56.1, PostgreSQL 18.7 portable | ✅ |
 | **M1** | Setup proyek & Git | `loreal-skinmatch/` Next.js + Tailwind, `.gitignore`, repo lokal | ✅ |
-| **M2** | Database & seed | `db/schema.sql` (8 tabel), `init-db.mjs`, 24 produk, 2 akun demo, 5 pertanyaan, 4 aturan | ✅ |
+| **M2** | Database & seed | `db/schema.sql` (9 tabel), `init-db.mjs`, 24 produk, 2 akun demo, 5 pertanyaan, 4 aturan | ✅ |
 | **M3** | Auth & role | Register/login/logout/me, bcrypt, cookie HttpOnly, uji 401/403 | ✅ |
 | **M4** | CRUD produk admin | Tabel, tambah/ubah/nonaktifkan/hapus, unggah gambar/URL, validasi 422 | ✅ |
 | **M5** | Kuesioner + AI + hasil | `recommender.ts` (aturan berbobot), `POST /api/assessments`, `/kuesioner`, `/hasil/[id]` | ✅ |
@@ -44,9 +45,10 @@ Fitur **rating 1–5 dihapus** dari UI/API; tabel `feedback` hanya tersisa di sk
 | **M8** | UI/UX | Desain “playful beauty editorial” Emina, responsif, loading/error/empty, konfirmasi hapus | ✅ |
 | **M9** | Evaluasi AI + pengujian | `npm run eval` (20 profil), `docs/PENGUJIAN.md` black-box lengkap | ✅ |
 | **M10** | Build & deploy | `npm run build` sukses; deploy Vercel + Neon | ✅ (`https://uas-natisha.vercel.app`) |
-| **M11** | Laporan & lampiran | `LAPORAN.md`, `PRD.md`, `DESIGN.md`, `SCREENSHOT.md`, `SLIDE.md`, `DEPLOY.md`, **19 screenshot** | ✅ |
+| **M11** | Laporan & lampiran | `LAPORAN.md`, `PRD.md`, `DESIGN.md`, `SCREENSHOT.md`, `SLIDE.md`, `DEPLOY.md`, **21 screenshot** | ✅ |
 | **M12** | Presentasi & latihan | Latihan demo 7 menit, jawab 20 pertanyaan, cek akhir repo | 🟡 bahan siap (`CATATAN_DEMO.md`), latihan belum |
 | **M13** | Personalization | Sensitivitas, alasan, rutinitas, riwayat detail, perbandingan, aturan admin | ✅ |
+| **M14** | Prediksi permintaan | `forecast.ts`, `demand_simulation`, `/admin/perkiraan`, 2 mode, backtest 14 hari | ✅ |
 
 ---
 
@@ -55,8 +57,8 @@ Fitur **rating 1–5 dihapus** dari UI/API; tabel `feedback` hanya tersisa di sk
 ```text
 M0/M1 ✅ -> M2 ✅ -> M3 ✅ -> M4 ✅ -> M5 ✅ -> M6 ✅ -> M7 ✅ -> M8 ✅ -> M9 ✅
 -> redesign Emina + 24 produk ✅ -> build & uji ✅ -> dokumentasi ✅
--> 7 fitur personalization ✅ -> pengujian ulang & screenshot 19 file ✅ -> deploy ✅
--> presentasi 🟡 (bahan siap, latihan belum)
+-> 7 fitur personalization ✅ -> pengujian ulang & screenshot 21 file ✅ -> deploy ✅
+-> prediksi permintaan (2 mode) ✅ -> presentasi 🟡 (bahan siap, latihan belum)
 ```
 
 Setiap langkah dilaporkan dan di-commit terpisah. Riwayat lengkap ada di `docs/AGENT_LOG.md`.
@@ -110,7 +112,7 @@ Panduan langkah demi langkah: `docs/DEPLOY.md`.
 - [x] Fitur P0 & P1 diuji black-box; hasil di `docs/PENGUJIAN.md`.
 - [x] `npm run eval` menghasilkan angka nyata vs baseline (0.967 / 0.445 vs 0.400 / 0.174).
 - [x] Dokumentasi laporan, PRD, DESIGN, screenshot, slide, dan deploy diperbarui ke versi Emina.
-- [x] **19 screenshot** tersedia di `docs/screenshots/` (desktop + mobile).
+- [x] **21 screenshot** tersedia di `docs/screenshots/` (desktop + mobile + halaman prediksi).
 - [x] Fitur personalization (sensitivitas, alasan, rutinitas, riwayat, perbandingan, aturan admin) diuji.
 - [x] Deploy online + URL publik dicatat di README.
 - [ ] Latihan presentasi & demo 7 menit (bahan siap di `docs/CATATAN_DEMO.md`).

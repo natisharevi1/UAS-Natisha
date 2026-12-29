@@ -19,8 +19,8 @@
 
 | Area | Skenario | Hasil |
 |---|---|---|
-| Build & kualitas kode | `npm run lint`, `npm run typecheck`, `npm run build` | exit 0; **29 route** dikompilasi |
-| Halaman | `/`, `/kuesioner`, `/riwayat`, `/login`, `/register`, `/produk/[id]`, `/hasil/[id]`, `/admin`, `/admin/produk`, `/admin/katalog`, `/admin/kuesioner`, `/admin/aturan` | HTTP 200 semua |
+| Build & kualitas kode | `npm run lint`, `npm run typecheck`, `npm run build` | exit 0; **31 route** dikompilasi |
+| Halaman | `/`, `/kuesioner`, `/riwayat`, `/login`, `/register`, `/produk/[id]`, `/hasil/[id]`, `/admin`, `/admin/produk`, `/admin/katalog`, `/admin/kuesioner`, `/admin/aturan`, `/admin/perkiraan` | HTTP 200 semua |
 | Auth | login user & admin, `me`, logout | sesuai (role benar, 200) |
 | Role | tanpa sesi ke API admin, user biasa ke API admin | 401 dan 403 |
 | Kuesioner + AI | 5 jawaban valid → `rule_match`, 3 item + skor + alasan | 201, tersimpan, konsisten |
@@ -34,8 +34,9 @@
 | Unggah gambar | POST `/api/admin/upload` → GET URL → optimasi `/_next/image` | 201, 200 `image/png`, 200 |
 | Dashboard admin | total produk/pengguna/kuesioner/rekomendasi, top produk | cocok dengan isi DB |
 | UI browser | katalog + filter + pencarian, detail, kuesioner 5 langkah, hasil + rutinitas, riwayat + perbandingan, admin + aturan | berhasil |
-| Uji asap otomatis | `npm run smoke` (9 pemeriksaan) | 9/9 lolos |
-| Deploy online | Vercel + Neon, `npm run smoke -- https://uas-natisha.vercel.app` | live, 9/9 lolos |
+| Uji asap otomatis | `npm run smoke` (12 pemeriksaan) | 12/12 lolos |
+| Prediksi permintaan | API mode sistem & simulasi, 401/403/422, backtest 14 hari | sesuai; akurasi simulasi 93,3% |
+| Deploy online | Vercel + Neon, `npm run smoke -- https://uas-natisha.vercel.app` | live, 12/12 lolos |
 | Build tanpa database | `DATABASE_URL` diarahkan ke alamat mati, lalu `npm run build` | exit 0 (build tidak butuh DB) |
 | Evaluasi AI | `npm run eval` (rule-based vs baseline populer) | precision@3 0,967 vs 0,400 |
 
@@ -421,6 +422,46 @@ Data uji dihapus setelah pemeriksaan: kuesioner #4 dihapus lewat SQL terbatas
 
 ---
 
+### 4.8 Uji fitur prediksi permintaan (29 Desember 2026)
+
+Fitur `/admin/perkiraan` menambah 3 pemeriksaan pada `npm run smoke` (total 12). Output §4.5 dan
+§4.6 dipertahankan apa adanya karena dijalankan saat skrip masih berisi 9 pemeriksaan.
+
+Uji API langsung ke build produksi lokal (`http://127.0.0.1:3100`):
+
+```text
+login admin                                            -> 200
+GET /api/admin/demand-forecast tanpa sesi              -> 401
+GET /api/admin/demand-forecast?mode=xxx (admin)        -> 422
+   {"error":"Mode harus 'system' atau 'simulation'."}
+
+mode=simulation                                        -> 200
+   coverage : 90 hari, 90 hari berisi data, 29.757 unit, sufficient=true
+   ramalan  : 2.386 unit / 7 hari
+   backtest : 14 hari, akurasi 93,3%
+   produk   : 24
+
+mode=system                                            -> 200
+   coverage : 90 hari, 5 hari berisi data, 30 kejadian, sufficient=false
+   tampilan : kartu ramalan & akurasi menampilkan "–"
+   produk   : 24
+```
+
+Uji tampilan dengan Chrome headless pada lebar 1280 px:
+
+- Mode simulasi: 4 kartu (29.757 / 330,6 / 2.386 / 93,3%), grafik 30 hari + garis ramalan
+  putus-putus, tabel 10 produk dengan kolom galat.
+- Mode sistem: peringatan “Data belum cukup … 5 hari … 30 kejadian”, kartu ramalan & akurasi
+  menampilkan `–`, judul grafik berubah menjadi **Aktivitas tercatat**, kolom ramalan/galat hilang.
+- Tidak ada error konsol.
+
+Bukti gambar: `docs/screenshots/20-perkiraan-simulasi.png` dan `21-perkiraan-sistem.png`.
+
+`npm run smoke` lokal (12 pemeriksaan): **12/12 lolos**, termasuk
+“GET /api/admin/demand-forecast sebagai admin — status 200, 24 produk, 29757 unit simulasi”.
+
+---
+
 ## 5. Evaluasi AI (`npm run eval`, output nyata)
 
 ```text
@@ -455,7 +496,7 @@ sehingga evaluasi mengukur konsistensi internal sistem, bukan kepuasan pengguna 
 ## 6. Batasan yang Diketahui
 
 1. Uji fungsional lengkap dilakukan di lokal; di hosting publik (Vercel + Neon) sudah diuji ulang
-   alur utama + 9 pemeriksaan uji asap, tetapi belum diuji pada banyak pengguna/perangkat nyata.
+   alur utama + 12 pemeriksaan uji asap, tetapi belum diuji pada banyak pengguna/perangkat nyata.
 2. Upload gambar disimpan di filesystem; di hosting serverless file bisa hilang setelah redeploy.
    Untuk produksi gunakan kolom URL gambar.
 3. Tabel admin (produk & kuesioner) memakai `overflow-x-auto` pada layar sempit; konten tetap
@@ -466,3 +507,8 @@ sehingga evaluasi mengukur konsistensi internal sistem, bukan kepuasan pengguna 
    lengkap. Chip kategori tetap tampil mengikuti daftar kategori sistem, sehingga memilih
    Toner/Serum/Perawatan akan menampilkan keadaan kosong (bukan galat). Rutinitas otomatis melewati
    kategori yang tidak tersedia.
+7. Prediksi permintaan bukan ramalan penjualan: tidak ada tabel transaksi. Mode “data sistem”
+   hanya memakai kemunculan produk di hasil kuesioner (30 kejadian / 5 hari, `sufficient=false`
+   sehingga ramalan disembunyikan). Akurasi 93,3% berasal dari backtest pada data simulasi
+   berlabel, bukan validasi di dunia nyata; model tidak menangani musiman panjang dan tidak
+   memberi interval kepercayaan.

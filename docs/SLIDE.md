@@ -105,10 +105,20 @@ Sisipkan tangkapan layar atau demo langsung:
 
 - Katalog 24 produk; toner/serum/masker belum lengkap.
 - Atribut produk adalah data olahan, bukan klaim resmi.
-- Belum ada uji pengguna dan deploy online.
-- Berikutnya: lengkapi katalog, pilot 20–30 responden, deploy Neon + Vercel.
+- Deploy online sudah aktif; **belum ada uji pengguna nyata**.
+- Berikutnya: lengkapi katalog, pilot 20–30 responden, kumpulkan data permintaan nyata.
 
-### Slide 13 — Penutup
+### Slide 13 — Prediksi Permintaan (fitur tambahan)
+
+- Pertanyaan bisnis: produk mana yang permintaannya naik 7 hari ke depan?
+- Kenyataan data: **tidak ada data penjualan** di sistem → dua mode berlabel:
+  - **Data sistem**: berapa kali produk muncul di hasil kuesioner (tanda minat, bukan penjualan).
+  - **Data simulasi**: 90 hari data buatan, ditandai jelas **DATA SIMULASI**.
+- Model: Holt (rata-rata eksponensial + tren) × pola hari dalam minggu.
+- Uji: backtest 14 hari → akurasi **93,3%** pada data simulasi (bukan klaim dunia nyata).
+- Kejujuran: bila data < 14 hari/50 kejadian, ramalan **disembunyikan**, bukan dikarang.
+
+### Slide 14 — Penutup
 
 - Rekomendasi yang **deterministik, transparan, dan bisa dikelola admin**.
 - Terima kasih — siap menerima pertanyaan.
@@ -131,12 +141,17 @@ Sisipkan tangkapan layar atau demo langsung:
 **Cadangan bila jaringan/laptop bermasalah:** gunakan tangkapan layar di `docs/screenshots/`
 atau jalankan aplikasi di laptop (`npm run dev` + PostgreSQL lokal, lihat `README.md`).
 
-**Kartu hafalan & checklist hari-H:** `docs/CATATAN_DEMO.md` (alur klik, kalimat, 6 tanya jawab
+**Bila ada sisa waktu / diminta melihat fitur tambahan (±40 detik):** login admin → menu
+**Perkiraan Permintaan** → mode **Data simulasi** → tunjuk grafik + angka akurasi → klik **Data
+sistem** → tunjuk peringatan “Data belum cukup”. Kalimat: “Kami tidak mengarang penjualan; data
+sistem masih sedikit, jadi ramalan disembunyikan.”
+
+**Kartu hafalan & checklist hari-H:** `docs/CATATAN_DEMO.md` (alur klik, kalimat, 8 tanya jawab
 utama, dan urutan cadangan bila ada yang gagal).
 
 ---
 
-## 3. 20 Tanya Jawab
+## 3. 22 Tanya Jawab
 
 1. **Kenapa tidak memakai cosine?**
    Aturan berbobot lebih mudah dijelaskan, deterministik, dan tidak butuh data historis.
@@ -177,11 +192,20 @@ utama, dan urutan cadangan bila ada yang gagal).
     Katalog belum lengkap dan belum ada validasi pengguna nyata.
 18. **Apakah ini diagnosis medis?**
     Bukan. Ini panduan kosmetik; keluhan berat perlu dokter.
-19. **Bagaimana rencana deploy?**
-    Neon (database) + Vercel (hosting); upload lokal diganti URL gambar.
+19. **Di mana aplikasi bisa diakses?**
+    <https://uas-natisha.vercel.app> (Vercel + Neon), tanpa login untuk katalog. Jangan pakai URL
+    pratinjau `uas-natisha-<kode>-…vercel.app` karena dilindungi Vercel Authentication.
 20. **Apa pengembangan berikutnya?**
-    Lengkapi kategori produk, uji pengguna nyata, dan deploy Neon + Vercel. Aturan admin dan
-    dimensi sensitivitas sudah tersedia.
+    Lengkapi kategori produk, uji pengguna nyata, dan kumpulkan data permintaan nyata agar mode
+    “data sistem” pada halaman perkiraan menjadi layak. Aturan admin dan dimensi sensitivitas
+    sudah tersedia.
+21. **Apakah prediksi permintaan memakai data penjualan?**
+    Tidak — sistem tidak punya transaksi. Mode simulasi memakai 90 hari data buatan berlabel
+    DATA SIMULASI; mode sistem hanya menghitung kemunculan produk di hasil kuesioner.
+22. **Bagaimana Anda tahu ramalannya bagus?**
+    Backtest 14 hari: model hanya melihat data sebelum hari uji, lalu dibandingkan dengan aktual.
+    Pada data simulasi hasilnya 93,3%; pada data sistem nyata ramalan disembunyikan karena baru
+    5 hari/30 kejadian. Kami tidak mengklaim akurasi dunia nyata.
 
 ---
 

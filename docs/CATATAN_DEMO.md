@@ -18,8 +18,8 @@ Cetak/salin bagian §1–§3 saja; sisanya untuk persiapan.
 | Isi katalog | 24 produk Emina (13 pembersih, 6 pelembap, 5 tabir surya) |
 | Angka evaluasi | precision@3 **0.967** vs baseline **0.400** (20 profil) |
 
-Angka pendukung bila ditanya: 5 pertanyaan kuesioner, 4 aturan prioritas, 9 pemeriksaan uji asap
-(9/9 lolos), 8 tabel database, 19 screenshot di `docs/screenshots/`.
+Angka pendukung bila ditanya: 5 pertanyaan kuesioner, 4 aturan prioritas, 12 pemeriksaan uji asap
+(12/12 lolos), 9 tabel database, 21 screenshot di `docs/screenshots/`.
 
 > **Penting soal tautan Vercel:** selalu pakai **https://uas-natisha.vercel.app** (domain produksi).
 > Jangan memakai tautan dari tombol **Visit Deployment** seperti
@@ -47,7 +47,7 @@ justru bagus untuk menunjukkan riwayat; sebutkan “hasil baru otomatis masuk ri
 
 ---
 
-## 3. Enam pertanyaan yang paling mungkin muncul
+## 3. Delapan pertanyaan yang paling mungkin muncul
 
 | Pertanyaan | Jawaban singkat (≤ 2 kalimat) |
 |---|---|
@@ -57,8 +57,10 @@ justru bagus untuk menunjukkan riwayat; sebutkan “hasil baru otomatis masuk ri
 | “Bagaimana kalau tidak ada produk yang cocok?” | Ada dua mode cadangan: `popular_fallback` bila semua skor 0, dan `no_candidate` bila katalog kosong. Filter jenis kulit tetap dihormati. |
 | “Apakah aman untuk pengguna?” | Password di-hash bcrypt, sesi JWT di cookie HttpOnly, endpoint admin menolak tamu (401) dan pengguna biasa (403), dan data hasil hanya bisa dibuka pemiliknya. |
 | “Apa keterbatasan terbesarnya?” | Katalog belum punya toner/serum/masker karena listing resmi belum terverifikasi, upload gambar tidak permanen di Vercel, dan evaluasi memakai ground truth dummy sehingga mengukur konsistensi internal. |
+| “Apakah ada prediksi permintaan?” | Ada di menu admin **Perkiraan Permintaan**: ramalan 7 hari dengan Holt + pola mingguan. Sistem tidak punya data penjualan, jadi mode **Data simulasi** diberi label DATA SIMULASI, sedangkan mode **Data sistem** hanya memakai kemunculan produk di kuesioner dan ramalannya disembunyikan bila data belum cukup. |
+| “Akurasi ramalannya berapa?” | 93,3% pada backtest 14 hari **data simulasi** — bukan klaim dunia nyata. Pada data sistem (5 hari/30 kejadian) halaman menampilkan peringatan, bukan angka. |
 
-Daftar lengkap 20 tanya jawab ada di `docs/SLIDE.md` §3.
+Daftar lengkap 22 tanya jawab ada di `docs/SLIDE.md` §3.
 
 ---
 
@@ -74,7 +76,7 @@ Urutan cadangan, dari yang paling ringan:
 3. **Login gagal** → pastikan memakai tombol **PENGGUNA**/**ADMIN** (mengisi otomatis), lalu
    **Masuk**; jangan mengetik manual di depan kelas.
 4. **Internet mati** → buka tab yang sudah dimuat sebelumnya, atau jatuh ke screenshot
-   `docs/screenshots/` (19 file, urut sesuai alur).
+   `docs/screenshots/` (21 file, urut sesuai alur).
 5. **Situs tidak bisa diakses sama sekali** → jalankan lokal: PostgreSQL port 55432, lalu
    `npm run build` + `npm run start`, buka `http://127.0.0.1:3000`.
 
@@ -90,6 +92,8 @@ memang bagian dari penjelasan — dan kembalikan setelahnya.
 - [ ] Buka <https://uas-natisha.vercel.app> dari jaringan yang akan dipakai.
 - [ ] Login `user@skinmatch.demo`, cek riwayat tampil.
 - [ ] Login `admin@skinmatch.demo`, cek dashboard menampilkan 24 produk.
+- [ ] Buka **Perkiraan Permintaan**, pastikan mode **Data simulasi** menampilkan grafik (jika
+      kosong, jalankan `npm run db:demand` pada database yang dipakai).
 - [ ] Buka `docs/screenshots/` sebagai cadangan offline.
 - [ ] Siapkan slide (`docs/SLIDE.md`) dan laporan (`docs/LAPORAN.md`).
 

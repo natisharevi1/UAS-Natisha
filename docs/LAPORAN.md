@@ -163,7 +163,7 @@ flowchart TB
     EV --> D2["data/products.json + data/quiz-questions.json"]
 ```
 
-### C.2 Model Data (8 tabel)
+### C.2 Model Data (9 tabel)
 
 | Tabel | Isi penting |
 |---|---|
@@ -175,6 +175,7 @@ flowchart TB
 | `recommendation_rules` | nama aturan, dimensi pemicu, nilai, bonus 0–5, alasan, `is_active` |
 | `recommendation_rule_products` | relasi banyak-ke-banyak aturan ↔ produk |
 | `feedback` | rating 1–5 (tabel dipertahankan, **tidak dipakai di UI/API versi ini**) |
+| `demand_simulation` | permintaan harian **SIMULASI** (product_id, day, units) untuk fitur prediksi |
 
 Relasi utama: satu pengguna punya banyak assessment; satu assessment punya maksimal tiga
 recommendation; recommendation menunjuk produk; satu aturan dapat terhubung ke banyak produk.
@@ -238,6 +239,34 @@ sequenceDiagram
 | `/admin/produk` | CRUD produk, pencarian/filter, unggah gambar |
 | `/admin/kuesioner` | CRUD pertanyaan, pilihan, urutan, dimensi & bobot |
 | `/admin/aturan` | CRUD aturan prioritas produk + pemilih produk terkait |
+| `/admin/perkiraan` | Prediksi permintaan 7 hari: dua mode data, grafik, tabel + galat backtest |
+
+### C.6 Prediksi Permintaan (fitur tambahan)
+
+Sistem ini tidak menyimpan transaksi penjualan, sehingga prediksi permintaan tidak boleh
+dipaksakan seolah memakai data penjualan. Karena itu dirancang dua mode dengan label tegas:
+
+| Mode | Data | Status |
+|---|---|---|
+| Data sistem | Jumlah kemunculan produk di `recommendations` per hari | Nyata, tetapi hanya **tanda minat** |
+| Data simulasi | `demand_simulation` — 90 hari × 24 produk, PRNG deterministik | **DATA SIMULASI**, bukan penjualan |
+
+Langkah model (tanpa library tambahan):
+
+1. Deret harian 90 hari per produk, hari kosong diisi 0.
+2. **Holt linear trend**: α = 0,45; β = 0,15; tren diredam 12% per langkah.
+3. **Faktor hari dalam minggu** = rata-rata hari itu ÷ rata-rata keseluruhan, dibatasi 0,75–1,35.
+4. Ramalan 7 hari = (level + h × tren) × faktor hari.
+5. **Backtest 14 hari**: model hanya dilatih pada data sebelum hari uji.
+6. **Galat** = Σ|ramalan − aktual| ÷ Σ aktual × 100 (MAPE tertimbang).
+
+Ambang kelayakan: minimal 14 hari berisi data dan 50 kejadian. Bila belum tercapai, halaman
+menyembunyikan angka ramalan (bukan menampilkan nol yang menyesatkan).
+
+**Hasil nyata:** pada data simulasi, akurasi backtest 14 hari = **93,3%**, ramalan 7 hari =
+2.386 unit dari 29.757 unit/90 hari. Pada data sistem (5 hari, 30 kejadian) ambang belum tercapai,
+sehingga ramalan disembunyikan. Angka 93,3% **tidak boleh** diklaim sebagai akurasi dunia nyata;
+ia mengukur kecocokan model pada pola data simulasi.
 
 ---
 
@@ -258,6 +287,9 @@ sequenceDiagram
 - **Admin** — dashboard (produk, pengguna, kuesioner, rekomendasi, grafik 7 hari), CRUD produk,
   unggah gambar (PNG/JPG/WEBP maks. 2 MB) atau memakai URL, pengelolaan kuesioner, serta
   **pengelolaan aturan prioritas produk** dengan pemilih produk.
+- **Prediksi permintaan** — ramalan 7 hari per produk (Holt + pola mingguan), backtest 14 hari,
+  dua mode: **data sistem** (kemunculan di kuesioner) dan **data simulasi** (90 hari, berlabel).
+  Bila data belum cukup, ramalan disembunyikan dan halaman menampilkan peringatan.
 - **Tampilan** — desain “playful beauty editorial” Emina, responsif, loading/empty/error state,
   notifikasi sukses, dan konfirmasi hapus.
 
@@ -374,7 +406,9 @@ Model > baseline           : 0.967 vs 0.400 -> YA
 | recall@3 vs baseline | 0.445 vs 0.174 |
 | Hard-filter pass | 100% |
 | Fallback | 0 dari 20 profil |
-| Build & lint | Lulus (29 route) |
+| Build & lint | Lulus (31 route) |
+| Prediksi permintaan (data simulasi) | Akurasi backtest 14 hari **93,3%**; 24 produk |
+| Prediksi permintaan (data sistem) | 5 hari / 30 kejadian → `sufficient=false`, ramalan disembunyikan |
 | Rutinitas & perbandingan | Diuji lewat API dan browser |
 | Overflow horizontal | Tidak ada pada viewport 390px dan desktop |
 
@@ -467,7 +501,7 @@ e9327d5 fix: sajikan packshot langsung agar latar putih menyatu dengan kartu
 | `data/products.json` | 24 produk Emina + atribut katalog |
 | `data/quiz-questions.json` | 5 pertanyaan kuesioner bawaan |
 | `data/recommendation-rules.json` | 4 aturan prioritas bawaan |
-| `db/schema.sql` | Skema 8 tabel |
+| `db/schema.sql` | Skema 9 tabel |
 | `scripts/init-db.mjs` | Seed database (destruktif) |
 | `scripts/migrate-features.mjs` | Migrasi aman untuk fitur baru |
 | `scripts/sync-products.mjs` | Sinkronisasi produk tanpa menghapus data lain |

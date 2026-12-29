@@ -1340,3 +1340,59 @@ Error — Perbaikan — File**. Entri ditulis jujur setelah langkah selesai.
 - **Error / kendala:** tidak ada. Tidak ada perubahan kode maupun variabel environment.
 - **File:** `README.md`, `docs/DEPLOY.md`, `docs/CATATAN_DEMO.md`, `docs/AGENT_LOG.md`.
 - **Commit:** `docs: jelaskan perbedaan URL produksi dan URL pratinjau Vercel`.
+
+## 2026-12-29 Fitur tambahan — Prediksi Permintaan Produk (dua mode)
+
+- **Prompt mahasiswa:** "tambahkan fitur AI prediksi permintaan produk" (dilanjutkan dengan
+  pilihan **A + B**: memakai aktivitas sistem **dan** data simulasi 90 hari).
+- **Yang dikerjakan:**
+  - Menambah tabel `demand_simulation(product_id, day, units)` + indeks unik `(product_id, day)`
+    pada `db/schema.sql` (8 → 9 tabel).
+  - `scripts/seed-demand.mjs`: membuat tabel bila belum ada, lalu mengisi 90 hari × 24 produk
+    memakai PRNG deterministik (mulberry32, seed 20261229) dengan pola akhir pekan, Senin, dan
+    hari promo tetap. Aman dijalankan berulang (upsert, hasil sama).
+  - `src/lib/forecast.ts`: Holt linear trend (α = 0,45, β = 0,15), tren diredam 12% per langkah,
+    faktor hari-dalam-minggu dibatasi 0,75–1,35, ramalan 7 hari, backtest 14 hari (model hanya
+    melihat data sebelum hari uji), MAPE tertimbang `Σ|ramalan−aktual| ÷ Σ aktual`, tren produk
+    14 hari terakhir vs 14 hari sebelumnya. Tanpa library baru.
+  - `src/app/api/admin/demand-forecast/route.ts`: khusus admin, `?mode=system|simulation`;
+    mode lain → 422; mengembalikan coverage (hari berisi data, total unit, `sufficient`), label
+    sumber data, deret 90 hari, ramalan 7 hari, dan 24 produk + galat.
+  - `src/app/admin/perkiraan/page.tsx`: pemilih mode, label **DATA SIMULASI** + peringatan,
+    4 kartu ringkasan, grafik SVG (30 hari riwayat + garis ramalan putus-putus), tabel produk
+    (tren, MAPE), panel "cara kerja", serta keadaan **data belum cukup** yang menyembunyikan
+    ramalan/akurasi dan kolom ramalan (bukan menampilkan nol).
+  - Menu **Perkiraan Permintaan** (`TrendingUp`) di layout admin; skrip `npm run db:demand`.
+  - `scripts/smoke.mjs`: 9 → 12 pemeriksaan (401 tanpa sesi, 403 pengguna biasa, 200 admin
+    dengan 24 produk + total unit simulasi).
+- **Hasil / bukti (nyata):**
+  - `npm run db:demand` → `baris=2160 produk=24 rentang=2026-10-01..2026-12-29 total_unit=29757`.
+  - Neon: tabel dibuat + di-seed, total 29.757 unit (perintah sama, exit 0).
+  - API mode `simulation` (build produksi lokal `127.0.0.1:3100`): coverage 90 hari/90 hari berisi
+    data/29.757 unit/`sufficient=true`; ramalan 7 hari 2.386 unit; backtest 14 hari akurasi
+    **93,3%**; 24 produk.
+  - API mode `system`: 5 hari berisi data / 30 kejadian / `sufficient=false`, ramalan
+    disembunyikan di UI.
+  - Tanpa sesi → 401; `?mode=xxx` → 422 `{"error":"Mode harus 'system' atau 'simulation'."}`.
+  - `npm run typecheck` → exit 0; `npm run lint` → exit 0; `npm run build` sukses
+    (**31 route**, termasuk `/admin/perkiraan` dan `/api/admin/demand-forecast`).
+  - `npm run smoke -- http://127.0.0.1:3100` → **12/12 pemeriksaan lolos**
+    (termasuk “GET /api/admin/demand-forecast sebagai admin — status 200, 24 produk,
+    29757 unit simulasi”).
+  - Tampilan diperiksa dengan Chrome headless 1280 px: mode simulasi menampilkan kartu
+    29.757 / 330,6 / 2.386 / 93,3% dan grafik + garis ramalan; mode sistem menampilkan peringatan
+    “Data belum cukup … 5 hari … 30 kejadian” dan kartu ramalan/akurasi `–`.
+  - Dokumentasi diselaraskan: `README.md`, `docs/DESIGN.md` (§13), `docs/PRD.md`,
+    `docs/PENGUJIAN.md` (§4.8 + batasan), `docs/DEPLOY.md`, `docs/LAPORAN.md` (C.6),
+    `docs/RENCANA.md`, `docs/SLIDE.md` (slide 13 + 22 tanya jawab), `docs/CATATAN_DEMO.md`,
+    `docs/SCREENSHOT.md` (21 screenshot), `AGENTS.md`. Catatan historis 9/9 di bagian lama
+    sengaja dipertahankan karena memang dijalankan saat skrip masih 9 pemeriksaan.
+- **Error / kendala:** skrip `seed-demand.mjs` perlu membuat tabel sendiri karena `init-db`
+  destruktif; diselesaikan dengan `CREATE TABLE IF NOT EXISTS` di skrip. Tidak ada dependency baru.
+- **File:** `db/schema.sql`, `src/lib/forecast.ts` (baru),
+  `src/app/api/admin/demand-forecast/route.ts` (baru), `src/app/admin/perkiraan/page.tsx` (baru),
+  `src/app/admin/layout.tsx`, `scripts/seed-demand.mjs` (baru), `scripts/smoke.mjs`,
+  `package.json`, dokumen di atas, `docs/screenshots/20-perkiraan-simulasi.png`,
+  `docs/screenshots/21-perkiraan-sistem.png`.
+- **Commit:** `feat: tambah prediksi permintaan produk dua mode` (85b68ac),
+  `test: perluas uji asap ke prediksi permintaan` (e3f6b25), lalu commit dokumentasi ini.

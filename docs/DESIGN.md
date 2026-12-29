@@ -104,6 +104,7 @@ loreal-skinmatch/                 # nama folder lama, isi sudah Emina × SkinMat
 │  ├─ init-db.mjs               # buat tabel + seed (destruktif)
 │  ├─ migrate-features.mjs      # migrasi aman untuk fitur baru
 │  ├─ sync-products.mjs         # upsert produk tanpa menghapus data lain
+│  ├─ seed-demand.mjs           # isi 90 hari data SIMULASI permintaan
 │  └─ eval-recommender.ts       # precision@3, recall@3, baseline
 ├─ docs/
 │  ├─ PRD.md  DESIGN.md  RENCANA.md  AGENT_LOG.md
@@ -127,11 +128,12 @@ loreal-skinmatch/                 # nama folder lama, isi sudah Emina × SkinMat
    │  │  ├─ katalog/page.tsx
    │  │  ├─ produk/page.tsx
    │  │  ├─ kuesioner/page.tsx
+   │  │  ├─ perkiraan/page.tsx       # prediksi permintaan (2 mode)
    │  │  └─ aturan/page.tsx          # aturan prioritas produk
    │  └─ api/                        # route handler JSON
    ├─ components/                    # Navbar, Footer, ProductCard, RecommendationCard,
    │                                 # RoutineGuide, ComparePanel, RuleProductPicker, Alert, EmptyState
-   └─ lib/                           # api, auth, db, labels, quiz-config, recommender,
+   └─ lib/                           # api, auth, db, forecast, labels, quiz-config, recommender,
                                      # rules, routine, types, useQuizQuestions, validation
 ```
 
@@ -149,6 +151,7 @@ erDiagram
     products ||--o{ feedback : "dinilai"
     recommendation_rules ||--o{ recommendation_rule_products : "memilih"
     products ||--o{ recommendation_rule_products : "dipakai"
+    products ||--o{ demand_simulation : "punya riwayat"
 
     users {
         int id PK
@@ -225,6 +228,11 @@ erDiagram
         int rule_id FK
         int product_id FK
     }
+    demand_simulation {
+        int product_id FK
+        date day
+        int units
+    }
 ```
 
 ### 4.1 Enum & Aturan
@@ -248,6 +256,9 @@ Aturan tambahan:
   dimensi (divalidasi di server).
 - `assessments.answers` menyimpan jawaban mentah; kolom ringkasan lama dipertahankan agar riwayat
   lama tetap tampil.
+- `demand_simulation` menyimpan permintaan **SIMULASI** harian (bukan penjualan nyata), unik per
+  `(product_id, day)`, `units >= 0`. Tabel ini hanya dipakai mode "data simulasi"; mode "data
+  sistem" membaca `recommendations`.
 
 ---
 
@@ -276,6 +287,7 @@ Semua respons sukses berupa JSON data; kegagalan `{ "error": "..." }`.
 | `PATCH/DELETE /api/admin/rules/[id]` | Admin | Ubah / hapus aturan prioritas |
 | `POST /api/admin/upload` | Admin | Unggah gambar (PNG/JPG/WEBP, maks. 2 MB) |
 | `GET /api/admin/dashboard` | Admin | Statistik, aktivitas 7 hari, top produk |
+| `GET /api/admin/demand-forecast?mode=system\|simulation` | Admin | Riwayat 90 hari + ramalan 7 hari + backtest MAPE |
 | `GET /api/uploads/[file]` | Publik | Menyajikan file unggahan |
 
 Kode status: **200** sukses, **201** dibuat, **401** belum login, **403** bukan pemilik/admin,
@@ -300,6 +312,7 @@ Kode status: **200** sukses, **201** dibuat, **401** belum login, **403** bukan 
 | `/admin/produk` | Tabel produk, pencarian/filter, tambah/ubah/hapus |
 | `/admin/kuesioner` | Tabel pertanyaan, editor pilihan, urutan, dimensi & bobot |
 | `/admin/aturan` | Aturan prioritas produk: daftar kartu, form tambah/ubah, pemilih produk, hapus |
+| `/admin/perkiraan` | Prediksi permintaan: pemilih mode (simulasi/sistem), 4 kartu ringkasan, grafik 30 hari + ramalan 7 hari, tabel 10 produk + galat |
 
 ### 6.2 Bahasa visual (Emina)
 
@@ -475,7 +488,7 @@ memberi bonus 1,5, skor mentah menjadi 15,5 dan tetap dinormalisasi terhadap sko
 
 ## 12. Rencana Pengujian (ringkas)
 
-1. **Build & statik** — `typecheck`, `lint`, `build` (**29 route**).
+1. **Build & statik** — `typecheck`, `lint`, `build` (**31 route**).
 2. **API black-box** — auth, produk, kuesioner, assessment (5 jawaban), rutinitas, admin CRUD,
    upload, aturan rekomendasi.
 3. **AI** — `npm run eval` + cek determinisme.
@@ -485,3 +498,51 @@ memberi bonus 1,5, skor mentah menjadi 15,5 dan tetap dinormalisasi terhadap sko
    (422).
 
 Detail langkah dan bukti ada di `docs/PENGUJIAN.md`.
+
+---
+
+## 13. Fitur Tambahan: Prediksi Permintaan
+
+### 13.1 Tujuan dan batasan jujur
+
+Fitur ini menjawab pertanyaan "produk mana yang permintaannya akan naik?" tetapi **sistem tidak
+punya data penjualan**. Karena itu disediakan dua mode dengan label berbeda:
+
+| Mode | Sumber angka | Klaim yang boleh dibuat |
+|---|---|---|
+| `simulation` | `demand_simulation` — 90 hari data buatan, PRNG deterministik (seed tetap) | "Model berjalan dan diuji pada data simulasi" |
+| `system` | `recommendations` per hari (produk muncul di hasil kuesioner) | "Tanda minat dari pemakaian sistem, bukan penjualan" |
+
+Tidak ada angka penjualan yang dikarang dan tidak ada klaim akurasi dunia nyata.
+
+### 13.2 Algoritma (`src/lib/forecast.ts`)
+
+1. Setiap produk dibuat menjadi deret harian **90 hari**, termasuk hari bernilai 0.
+2. **Holt linear trend**: `level_t = α·y_t + (1−α)(level_{t−1} + trend_{t−1})`,
+   `trend_t = β(level_t − level_{t−1}) + (1−β)trend_{t−1}`, dengan α = 0,45 dan β = 0,15.
+3. **Faktor mingguan**: rata-rata tiap hari-dalam-minggu ÷ rata-rata keseluruhan, dibatasi
+   0,75–1,35 agar tidak ekstrem.
+4. Ramalan hari ke-h: `(level + h · trend · redaman) × faktor(hari)`, dibulatkan, minimum 0.
+   Redaman 12% per langkah mencegah tren meledak pada deret pendek.
+5. **Backtest 14 hari**: untuk tiap hari uji, model dilatih **hanya** pada data sebelumnya, lalu
+   satu langkah diramalkan. Hari aktual 0 dilewati.
+6. **Galat** = `Σ|ramalan − aktual| ÷ Σ aktual × 100` (MAPE tertimbang). Nilai `null` bila hari
+   uji bernilai < 3.
+
+### 13.3 Ambang kelayakan data
+
+`coverage.sufficient` bernilai benar bila **≥ 14 hari berisi data** dan **≥ 50 kejadian** dalam
+90 hari. Bila salah, API tetap mengembalikan angka apa adanya, tetapi halaman:
+
+- menampilkan peringatan kuning berisi jumlah hari/kejadian nyata;
+- menyembunyikan kartu ramalan dan akurasi (menampilkan `–`);
+- mengganti judul grafik menjadi **Aktivitas tercatat** dan menghapus garis ramalan;
+- menyembunyikan kolom ramalan/galat pada tabel.
+
+Alasannya: menampilkan "ramalan 0" dari data 5 hari akan menyesatkan pembaca.
+
+### 13.4 Kenapa tidak memakai library forecasting
+
+Tanpa dependency baru sesuai aturan proyek, Holt + faktor mingguan cukup untuk 24 produk × 90
+hari dan dapat dijelaskan langkah demi langkah di sidang. Kelemahannya: tidak menangani musiman
+lebih panjang (mis. Ramadan) dan tidak memberi interval kepercayaan.

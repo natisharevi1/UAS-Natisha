@@ -79,6 +79,7 @@ fallback 0/20; deterministik ya; build lulus (**29 route**).
 - Riwayat dan detail hasil milik pengguna.
 - Perbandingan dua hasil kuesioner (tanpa klaim medis).
 - Dashboard admin, CRUD produk, unggah gambar, kelola kuesioner, **kelola aturan prioritas produk**.
+- **Prediksi permintaan 7 hari** per produk: dua mode (data sistem / data simulasi), backtest MAPE.
 - Tampilan responsif, loading/empty/error state, notifikasi, konfirmasi hapus.
 - Evaluasi AI (`npm run eval`).
 
@@ -90,6 +91,8 @@ fallback 0/20; deterministik ya; build lulus (**29 route**).
 - Verifikasi email, lupa password, OAuth, 2FA.
 - Notifikasi push/email, chatbot, aplikasi mobile native.
 - Manajemen stok, riwayat pesanan, API berbayar.
+- Prediksi permintaan berbasis **data penjualan nyata** (sistem tidak punya transaksi; mode
+  simulasi diberi label DATA SIMULASI dan mode sistem hanya memakai kemunculan di kuesioner).
 - Rating bintang di UI (tabel `feedback` hanya dipertahankan di skema).
 
 ---
@@ -165,6 +168,9 @@ Pembatasan dilakukan di server (401/403), bukan hanya di UI.
 | F-15 | Panduan rutinitas pagi/malam dari produk di database |
 | F-16 | Perbandingan dua hasil milik pengguna |
 | F-17 | CRUD aturan prioritas produk + pemilihan produk terkait |
+| F-18 | Prediksi permintaan 7 hari per produk (Holt + pola mingguan) |
+| F-19 | Dua sumber data: aktivitas sistem dan simulasi 90 hari (berlabel) |
+| F-20 | Backtest 14 hari + MAPE tertimbang; sembunyikan ramalan bila data < 14 hari/50 kejadian |
 
 ---
 
@@ -241,7 +247,8 @@ Aturan prioritas bawaan: 4 aturan (jerawat, kulit berminyak, sensitif bebas parf
 - [x] Panduan rutinitas, riwayat detail, perbandingan, dan aturan admin berjalan.
 - [x] Evaluasi AI terdokumentasi dengan angka nyata.
 - [x] Dokumentasi pengujian, laporan, slide, dan screenshot diperbarui.
-- [x] Deploy online di Vercel + Neon (`https://uas-natisha.vercel.app`, uji asap 9/9 lolos).
+- [x] Prediksi permintaan berjalan dengan dua mode dan ambang kelayakan data yang jujur.
+- [x] Deploy online di Vercel + Neon (`https://uas-natisha.vercel.app`, uji asap 12/12 lolos).
 
 ---
 
