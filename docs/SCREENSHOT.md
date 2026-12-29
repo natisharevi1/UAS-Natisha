@@ -2,12 +2,13 @@
 
 Dokumen ini memandu penggunaan tangkapan layar untuk laporan & slide. Semua file tersimpan di
 `docs/screenshots/` dan diambil dari aplikasi yang berjalan lokal
-(`http://127.0.0.1:3100`) pada **25 Desember 2026**; dua screenshot fitur prediksi permintaan
-(`20`–`21`) diambil dari situs produksi pada **29 Desember 2026** agar angkanya sama dengan
+(`http://127.0.0.1:3100`) pada **25 Desember 2026**; tiga screenshot fitur prediksi permintaan
+(`20`–`22`) diambil dari situs produksi pada **30 Desember 2026** agar angkanya sama dengan
 database Neon yang dipakai saat demo.
 
 - Screenshot desktop: viewport **1280×900**. Khusus `17-form-aturan.png` memakai **1280×1050** dan
-  `20-perkiraan-simulasi.png` memakai **1280×1100** agar seluruh grafik terlihat.
+  `20-perkiraan-simulasi.png` memakai **1280×1100** agar seluruh grafik terlihat;
+  `22-perbandingan-model.png` adalah potongan panel (969×677) dari halaman produksi.
 - Screenshot mobile: viewport **390×844**.
 - Semua gambar diambil ulang pada 25 Desember 2026 setelah penyesuaian kontras. Halaman publik
   ditangkap tanpa sesi (cookie dibersihkan lebih dulu), sehingga header menampilkan
@@ -18,7 +19,7 @@ database Neon yang dipakai saat demo.
 > Catatan: tidak ada email atau data pribadi asli di dalam gambar. Akun yang tampil adalah akun
 > demo (`Pengguna Demo` dan `Admin Emina`) serta satu akun uji berlabel `Pengguna Uji`.
 
-## 1. Daftar File (21 screenshot)
+## 1. Daftar File (22 screenshot)
 
 | File | Halaman | Isi yang terlihat |
 |---|---|---|
@@ -41,8 +42,9 @@ database Neon yang dipakai saat demo.
 | `17-form-aturan.png` | `/admin/aturan` | Form tambah aturan + pemilih produk dengan pencarian |
 | `18-mobile-landing.png` | `/` (390px) | Tampilan ponsel: navbar menu, hero, tombol aksi |
 | `19-kuesioner-pilihan.png` | `/kuesioner` | Pengguna yang sudah punya hasil: pilihan “Lihat hasil saya” atau “Isi kuesioner baru” |
-| `20-perkiraan-simulasi.png` | `/admin/perkiraan` | Mode data simulasi: label DATA SIMULASI + catatan porsi mengikuti kuesioner, 4 kartu (29.757 / 330,6 / 2.410 / 92,7%), grafik 30 hari + ramalan 7 hari, awal tabel produk |
+| `20-perkiraan-simulasi.png` | `/admin/perkiraan` | Mode data simulasi: label DATA SIMULASI + catatan porsi mengikuti kuesioner, 4 kartu (29.757 / 330,6 / 2.507 / 89,5%), grafik 30 hari + ramalan 7 hari + pita perkiraan, awal tabel produk dengan kolom Model |
 | `21-perkiraan-sistem.png` | `/admin/perkiraan` | Mode data sistem: peringatan “Data belum cukup”, kartu ramalan/akurasi `–`, grafik berjudul “Aktivitas tercatat” |
+| `22-perbandingan-model.png` | `/admin/perkiraan` | Potongan panel “Cara kerja & perbandingan model”: tabel 5 model (MAPE, MAE, RMSE, bias, jumlah produk memilih) |
 
 ## 2. Cara Mengambil Ulang
 
@@ -54,9 +56,11 @@ database Neon yang dipakai saat demo.
 4. Akun pengguna demo sudah punya riwayat, sehingga `/kuesioner` menampilkan pilihan lebih dahulu.
    Untuk merekam kuesioner, klik **Isi kuesioner baru** atau buka `/kuesioner?mulai=1`.
 5. Simpan ke `docs/screenshots/` dengan nama di atas agar tautan dokumen tetap valid.
-6. Untuk `20-perkiraan-simulasi.png` dan `21-perkiraan-sistem.png`: login admin, buka
-   `/admin/perkiraan`, pastikan mode **Data simulasi** (tinggi 1100 px) lalu klik **Data sistem**
-   (tinggi 900 px). Keduanya butuh sesi admin, jadi ambil setelah login.
+6. Untuk `20-perkiraan-simulasi.png`, `21-perkiraan-sistem.png`, dan
+   `22-perbandingan-model.png`: login admin, buka `/admin/perkiraan`, pastikan mode **Data
+   simulasi** (tinggi 1100 px) lalu klik **Data sistem** (tinggi 900 px). Panel perbandingan model
+   diambil sebagai potongan elemen (±969×677) pada mode data simulasi. Semuanya butuh sesi admin,
+   jadi ambil setelah login.
 7. Pastikan tidak ada data pribadi asli, notifikasi pribadi, atau tab lain yang ikut terlihat.
 
 Skrip otomatis (Chrome headless + CDP) dipakai untuk mengambil ulang seluruh daftar sekaligus;
@@ -64,7 +68,7 @@ skrip tidak disimpan di repo karena memakai cookie sesi demo sementara.
 
 ## 3. Checklist Sebelum Dikumpulkan
 
-- [x] 21 screenshot inti tersedia dan dinamai sesuai daftar.
+- [x] 22 screenshot inti tersedia dan dinamai sesuai daftar.
 - [x] Tidak ada email/data pribadi asli di gambar.
 - [x] Angka di dashboard konsisten dengan database demo (bukan angka tetap).
 - [x] Screenshot mobile menunjukkan layout tidak terpotong secara horizontal.

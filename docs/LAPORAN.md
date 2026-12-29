@@ -259,18 +259,29 @@ penjualan.
 Langkah model (tanpa library tambahan):
 
 1. Deret harian 90 hari per produk, hari kosong diisi 0.
-2. **Holt linear trend**: α = 0,45; β = 0,15; tren diredam 12% per langkah.
-3. **Faktor hari dalam minggu** = rata-rata hari itu ÷ rata-rata keseluruhan, dibatasi 0,75–1,35.
-4. Ramalan 7 hari = (level + h × tren) × faktor hari.
-5. **Backtest 14 hari**: model hanya dilatih pada data sebelum hari uji.
-6. **Galat** = Σ|ramalan − aktual| ÷ Σ aktual × 100 (MAPE tertimbang).
+2. **Lima model** dihitung dari deret yang sama:
+   - **Holt linear trend**: α = 0,45; β = 0,15; tren diredam 12% per langkah.
+   - **Pemulusan eksponensial (SES)**: level tanpa tren.
+   - **Seasonal naive**: nilai hari yang sama 7 hari sebelumnya.
+   - **Rata-rata 7 hari**: baseline datar.
+   - **Regresi linear berganda**: `y = b0 + b1·t + dummy hari` (Senin = baseline), dilatih dengan
+     **OLS** pada data historis. Minimal 21 baris; bila kurang, tidak ada ramalan yang dipaksakan.
+3. **Faktor hari dalam minggu** (Holt & SES) = rata-rata hari itu ÷ rata-rata keseluruhan, dibatasi
+   0,75–1,35.
+4. **Backtest 14 hari**: semua model hanya dilatih pada data sebelum hari uji, dengan periode uji
+   yang sama.
+5. **Galat**: MAPE tertimbang, MAE, RMSE, dan bias. Model dengan MAPE terkecil dipilih otomatis
+   per produk; bila seri, kembali ke Holt.
+6. **Pita ramalan** = 1,65 × simpangan baku galat backtest (perkiraan kasar, bukan jaminan).
 
 Ambang kelayakan: minimal 14 hari berisi data dan 50 kejadian. Bila belum tercapai, halaman
 menyembunyikan angka ramalan (bukan menampilkan nol yang menyesatkan).
 
-**Hasil nyata:** pada data simulasi (produksi), akurasi backtest 14 hari = **92,7%** (MAPE 7,3%),
-ramalan 7 hari = 2.410 unit dari 29.757 unit/90 hari. Pada data sistem (4 hari, 12 kejadian)
-ambang belum tercapai, sehingga ramalan disembunyikan. Angka 92,7% **tidak boleh** diklaim sebagai
+**Hasil nyata:** pada data simulasi (produksi), akurasi backtest 14 hari = **89,5%** (MAPE 10,5%),
+ramalan 7 hari = **2.507 unit** (pita ± 49,3) dari 29.757 unit/90 hari. Model yang dipilih:
+regresi linear 10 produk, SES 7, Holt 4, seasonal naive 3, rata-rata 7 = 0. Regresi linear juga
+memiliki MAPE agregat terbaik (11,3%) dan MAE 1,6. Pada data sistem (4 hari, 12 kejadian) ambang
+belum tercapai, sehingga ramalan disembunyikan. Angka 89,5% **tidak boleh** diklaim sebagai
 akurasi dunia nyata; ia mengukur kecocokan model pada pola data simulasi.
 
 ---
@@ -292,9 +303,11 @@ akurasi dunia nyata; ia mengukur kecocokan model pada pola data simulasi.
 - **Admin** — dashboard (produk, pengguna, kuesioner, rekomendasi, grafik 7 hari), CRUD produk,
   unggah gambar (PNG/JPG/WEBP maks. 2 MB) atau memakai URL, pengelolaan kuesioner, serta
   **pengelolaan aturan prioritas produk** dengan pemilih produk.
-- **Prediksi permintaan** — ramalan 7 hari per produk (Holt + pola mingguan), backtest 14 hari,
-  dua mode: **data sistem** (kemunculan di kuesioner) dan **data simulasi** (90 hari, berlabel).
-  Bila data belum cukup, ramalan disembunyikan dan halaman menampilkan peringatan.
+- **Prediksi permintaan** — ramalan 7 hari per produk dengan lima model (Holt, SES, seasonal
+  naive, rata-rata 7, regresi linear), backtest 14 hari dengan periode uji sama, pemilihan model
+  otomatis per produk, dan pita ramalan. Dua mode: **data sistem** (kemunculan di kuesioner) dan
+  **data simulasi** (90 hari, berlabel). Bila data belum cukup, ramalan disembunyikan dan halaman
+  menampilkan peringatan.
 - **Tampilan** — desain “playful beauty editorial” Emina, responsif, loading/empty/error state,
   notifikasi sukses, dan konfirmasi hapus.
 
@@ -412,8 +425,8 @@ Model > baseline           : 0.967 vs 0.400 -> YA
 | Hard-filter pass | 100% |
 | Fallback | 0 dari 20 profil |
 | Build & lint | Lulus (31 route) |
-| Prediksi permintaan (data simulasi) | Akurasi backtest 14 hari **92,7%**; 24 produk |
-| Prediksi permintaan (data sistem) | 5 hari / 30 kejadian → `sufficient=false`, ramalan disembunyikan |
+| Prediksi permintaan (data simulasi) | Akurasi backtest 14 hari **89,5%** (MAPE 10,5%); 5 model, 24 produk |
+| Prediksi permintaan (data sistem) | Produksi 4 hari / 12 kejadian (lokal 5/30) → `sufficient=false`, ramalan disembunyikan |
 | Rutinitas & perbandingan | Diuji lewat API dan browser |
 | Overflow horizontal | Tidak ada pada viewport 390px dan desktop |
 

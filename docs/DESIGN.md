@@ -523,16 +523,28 @@ Tidak ada angka penjualan yang dikarang dan tidak ada klaim akurasi dunia nyata.
    29.757 unit/90 hari, lalu pola mingguan, tren pelan, dua hari promo, dan gangguan ±20%
    diterapkan dengan PRNG tetap. Jadi produk yang sering direkomendasikan tampil lebih tinggi.
 1. Setiap produk dibuat menjadi deret harian **90 hari**, termasuk hari bernilai 0.
-2. **Holt linear trend**: `level_t = α·y_t + (1−α)(level_{t−1} + trend_{t−1})`,
-   `trend_t = β(level_t − level_{t−1}) + (1−β)trend_{t−1}`, dengan α = 0,45 dan β = 0,15.
-3. **Faktor mingguan**: rata-rata tiap hari-dalam-minggu ÷ rata-rata keseluruhan, dibatasi
-   0,75–1,35 agar tidak ekstrem.
-4. Ramalan hari ke-h: `(level + h · trend · redaman) × faktor(hari)`, dibulatkan, minimum 0.
-   Redaman 12% per langkah mencegah tren meledak pada deret pendek.
-5. **Backtest 14 hari**: untuk tiap hari uji, model dilatih **hanya** pada data sebelumnya, lalu
-   satu langkah diramalkan. Hari aktual 0 dilewati.
-6. **Galat** = `Σ|ramalan − aktual| ÷ Σ aktual × 100` (MAPE tertimbang). Nilai `null` bila hari
-   uji bernilai < 3.
+2. **Lima model** dihitung dari deret yang sama:
+   - **Holt linear trend**: `level_t = α·y_t + (1−α)(level_{t−1} + trend_{t−1})`,
+     `trend_t = β(level_t − level_{t−1}) + (1−β)trend_{t−1}`, dengan α = 0,45 dan β = 0,15.
+   - **Pemulusan eksponensial (SES)**: level saja, tanpa tren.
+   - **Seasonal naive**: nilai hari yang sama 7 hari sebelumnya.
+   - **Rata-rata 7 hari**: baseline datar dari 7 nilai terakhir.
+   - **Regresi linear berganda**: `y = b0 + b1·t + b2·Selasa + … + b7·Minggu` (Senin = baseline).
+     Koefisien dicari dengan **OLS** (persamaan normal + eliminasi Gauss–Jordan), bukan angka
+     yang ditulis manual. Minimal 21 baris latihan; bila kurang, model mengembalikan **tanpa
+     ramalan** (tidak dipaksakan).
+3. **Faktor mingguan** (Holt & SES): rata-rata tiap hari-dalam-minggu ÷ rata-rata keseluruhan,
+   dibatasi 0,75–1,35 agar tidak ekstrem.
+4. Ramalan hari ke-h memakai model terpilih, dibulatkan, minimum 0. Holt memakai redaman tren 12%
+   per langkah agar tidak meledak pada deret pendek.
+5. **Backtest 14 hari**: untuk tiap hari uji, **semua model** dilatih hanya pada data sebelumnya,
+   lalu satu langkah diramalkan. Hari aktual 0 dilewati. Jadi periode uji kelima model identik dan
+   tidak ada data masa depan yang bocor.
+6. **Galat**: MAPE tertimbang `Σ|ramalan − aktual| ÷ Σ aktual × 100`, ditambah MAE, RMSE, dan bias.
+   Nilai `null` bila hari uji < 3. Model dengan MAPE terkecil dipilih **per produk**; bila seri,
+   kembali ke Holt (urutan tetap).
+7. **Pita ramalan**: 1,65 × simpangan baku galat tiap produk, digabung sebagai akar jumlah varians.
+   Ini perkiraan kasar, bukan interval kepercayaan statistik.
 
 ### 13.3 Ambang kelayakan data
 
@@ -541,13 +553,16 @@ Tidak ada angka penjualan yang dikarang dan tidak ada klaim akurasi dunia nyata.
 
 - menampilkan peringatan kuning berisi jumlah hari/kejadian nyata;
 - menyembunyikan kartu ramalan dan akurasi (menampilkan `–`);
-- mengganti judul grafik menjadi **Aktivitas tercatat** dan menghapus garis ramalan;
-- menyembunyikan kolom ramalan/galat pada tabel.
+- mengganti judul grafik menjadi **Aktivitas tercatat**, menghapus garis ramalan dan pita;
+- menyembunyikan kolom model, ramalan, dan galat pada tabel;
+- tidak menampilkan panel perbandingan model.
 
 Alasannya: menampilkan "ramalan 0" dari data 5 hari akan menyesatkan pembaca.
 
-### 13.4 Kenapa tidak memakai library forecasting
+### 13.4 Kenapa model sederhana tanpa library
 
-Tanpa dependency baru sesuai aturan proyek, Holt + faktor mingguan cukup untuk 24 produk × 90
-hari dan dapat dijelaskan langkah demi langkah di sidang. Kelemahannya: tidak menangani musiman
-lebih panjang (mis. Ramadan) dan tidak memberi interval kepercayaan.
+Tanpa dependency baru sesuai aturan proyek, lima model di atas cukup untuk 24 produk × 90 hari dan
+dapat dijelaskan langkah demi langkah di sidang. Regresi linear dilatih sendiri dengan OLS sehingga
+tidak perlu library machine learning. Kelemahannya: musiman panjang (mis. Ramadan) belum
+ditangani, pita ramalan hanya perkiraan kasar, dan pemilihan model masih bergantung pada 14 hari
+uji.

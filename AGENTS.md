@@ -8,7 +8,7 @@ diikuti setiap saat.
 - **Repo root:** folder `loreal-skinmatch/` (di dalam `Documents/Default Project/`).
 - **Bahasa:** semua penjelasan ke mahasiswa dan teks UI memakai **Bahasa Indonesia yang sederhana**.
   Nama variabel/kolom/tabel dalam bahasa Inggris; komentar kode Bahasa Indonesia secukupnya.
-- **Status:** Tahap 1–7 selesai kecuali deploy - fitur inti (DB, auth, CRUD produk, kuesioner + AI, rekomendasi beralasan, rutinitas, riwayat, perbandingan, aturan admin, dashboard, halaman) sudah dibuat, build sukses, diuji lokal, dan dievaluasi (bukti di `docs/AGENT_LOG.md` dan `docs/PENGUJIAN.md`). Dokumentasi (laporan, PRD, DESIGN, pengujian, slide, screenshot, deploy) sudah diselaraskan ke versi Emina. **Deploy sudah dilakukan** (Vercel + Neon, live di <https://uas-natisha.vercel.app>). **Fitur tambahan prediksi permintaan** (2 mode, backtest MAPE) sudah dibuat, diuji, dan didokumentasikan.
+- **Status:** Tahap 1–7 selesai kecuali deploy - fitur inti (DB, auth, CRUD produk, kuesioner + AI, rekomendasi beralasan, rutinitas, riwayat, perbandingan, aturan admin, dashboard, halaman) sudah dibuat, build sukses, diuji lokal, dan dievaluasi (bukti di `docs/AGENT_LOG.md` dan `docs/PENGUJIAN.md`). Dokumentasi (laporan, PRD, DESIGN, pengujian, slide, screenshot, deploy) sudah diselaraskan ke versi Emina. **Deploy sudah dilakukan** (Vercel + Neon, live di <https://uas-natisha.vercel.app>). **Fitur tambahan prediksi permintaan** (2 mode, 5 model termasuk regresi linear, backtest MAPE) sudah dibuat, diuji, dan didokumentasikan.
 
 > Jangan menyentuh file/folder lain di luar `loreal-skinmatch/` (ada proyek lain di folder induk).
 
@@ -66,7 +66,7 @@ loreal-skinmatch/
 ├─ AGENTS.md  README.md  package.json  .gitignore  .env.example
 ├─ db/        schema.sql
 ├─ data/      products.json  quiz-questions.json  eval_profiles.json (lama)
-├─ scripts/   init-db.mjs  migrate-features.mjs  sync-products.mjs  seed-demand.mjs  eval-recommender.ts
+├─ scripts/   init-db.mjs  migrate-features.mjs  sync-products.mjs  seed-demand.mjs  check-forecast.ts  eval-recommender.ts
 ├─ public/    products/ (packshot resmi Emina), uploads/
 ├─ docs/      PRD.md DESIGN.md RENCANA.md AGENT_LOG.md PENGUJIAN.md
 │             LAPORAN.md SCREENSHOT.md SLIDE.md DEPLOY.md CATATAN_DEMO.md screenshots/
@@ -147,7 +147,10 @@ Detail tanggung jawab tiap file ada di `docs/DESIGN.md` §3.
   sebagai penjualan/permintaan nyata. Mode `simulation` wajib berlabel **DATA SIMULASI** di UI dan
   dokumen; mode `system` hanya menghitung kemunculan produk di hasil kuesioner. Bila data < 14 hari
   berisi data atau < 50 kejadian, ramalan harus disembunyikan (bukan ditampilkan sebagai nol).
-  Akurasi backtest hanya boleh dilaporkan bersama sumber datanya. Metode dan batasan: `docs/DESIGN.md` §13.
+  Akurasi backtest hanya boleh dilaporkan bersama sumber datanya. **Lima model** (Holt, SES,
+  seasonal naive, rata-rata 7, regresi linear OLS) wajib diuji pada periode uji yang sama; model
+  dipilih per produk dari MAPE terkecil, dan `npm run check:forecast` wajib lolos. Metode dan
+  batasan: `docs/DESIGN.md` §13.
 - **Data simulasi** tidak boleh dibagi rata tanpa alasan: porsi tiap produk mengikuti popularitas
   katalog + kemunculan di `recommendations` (65:35). Bila data kuesioner berubah, jalankan ulang
   `npm run db:demand` agar contohnya tetap dekat dengan aktivitas sistem, lalu perbarui angka di
@@ -209,13 +212,14 @@ npm run start               # jalankan hasil build (produksi lokal)
 npm run lint                # ESLint
 npm run typecheck           # tsc --noEmit
 npm run eval                # evaluasi recommender vs baseline
+npm run check:forecast      # uji deterministik mesin ramalan (5 model, tanpa database)
 npm run db:init             # node --env-file=.env.local scripts/init-db.mjs (tabel + seed)
 npm run db:products         # node --env-file=.env.local scripts/sync-products.mjs (upsert produk)
 npm run db:demand           # node --env-file=.env.local scripts/seed-demand.mjs (tabel + 90 hari SIMULASI)
 ```
 
-`package.json` scripts: `dev`, `build`, `start`, `lint`, `typecheck`, `eval`, `db:init`,
-`db:migrate`, `db:products`, `db:demand`, `smoke`.
+`package.json` scripts: `dev`, `build`, `start`, `lint`, `typecheck`, `eval`, `check:forecast`,
+`db:init`, `db:migrate`, `db:products`, `db:demand`, `smoke`.
 
 Harapan `npm run eval` (angka aktual saat ini; jalankan ulang untuk memverifikasi):
 

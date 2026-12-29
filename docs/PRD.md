@@ -168,9 +168,10 @@ Pembatasan dilakukan di server (401/403), bukan hanya di UI.
 | F-15 | Panduan rutinitas pagi/malam dari produk di database |
 | F-16 | Perbandingan dua hasil milik pengguna |
 | F-17 | CRUD aturan prioritas produk + pemilihan produk terkait |
-| F-18 | Prediksi permintaan 7 hari per produk (Holt + pola mingguan) |
+| F-18 | Prediksi permintaan 7 hari per produk dengan lima model (Holt, SES, seasonal naive, rata-rata 7, regresi linear) |
 | F-19 | Dua sumber data: aktivitas sistem dan simulasi 90 hari (berlabel) |
-| F-20 | Backtest 14 hari + MAPE tertimbang; sembunyikan ramalan bila data < 14 hari/50 kejadian |
+| F-20 | Backtest 14 hari yang sama untuk semua model + MAPE, MAE, RMSE, bias; sembunyikan ramalan bila data < 14 hari/50 kejadian |
+| F-21 | Pemilihan model otomatis per produk (MAPE terkecil) + pita ramalan dari galat backtest |
 
 ---
 

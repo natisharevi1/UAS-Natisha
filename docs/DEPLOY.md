@@ -325,7 +325,7 @@ Catat hasil nyata (tanggal, URL, langkah yang gagal) di `docs/AGENT_LOG.md`.
 | 9 | Kelola kuesioner | `GET /api/admin/quiz-questions` 200, 5 pertanyaan (urutan tidak diubah di produksi) |
 | 10 | Kelola aturan | `GET /api/admin/rules` 200, 4 aturan (tidak diubah di produksi) |
 | 11 | Logout / tamu | `GET /api/assessments` tanpa sesi 401; pengguna biasa ke API admin 403 |
-| 12 | `/admin/perkiraan` (29 Des 2026) | Halaman 200; mode **Data simulasi**: 29.757 unit/90 hari, ramalan 7 hari 2.410 unit, akurasi 92,7%, 24 produk; mode **Data sistem**: 4 hari/12 kejadian → `sufficient=false`, ramalan disembunyikan |
+| 12 | `/admin/perkiraan` (30 Des 2026) | Halaman 200; mode **Data simulasi**: 29.757 unit/90 hari, ramalan 7 hari 2.507 unit (pita ± 49,3), akurasi 89,5%, 5 model, 24 produk; panel perbandingan model tampil; mode **Data sistem**: 4 hari/12 kejadian → `sufficient=false`, ramalan disembunyikan |
 
 Catatan jujur:
 

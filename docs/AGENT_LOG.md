@@ -1480,3 +1480,53 @@ Error — Perbaikan — File**. Entri ditulis jujur setelah langkah selesai.
 - **File:** `src/lib/forecast.ts`, `src/app/api/admin/demand-forecast/route.ts`,
   `scripts/check-forecast.ts` (baru), `package.json`, `docs/AGENT_LOG.md`.
 - **Commit:** `feat: uji empat model ramalan dan pilih otomatis per produk` (1804060).
+
+## 2026-12-30 P1 Tahap B — regresi linear (model kelima), UI, dokumentasi, deploy
+
+- **Prompt mahasiswa:** "Lanjutkan pengembangan fitur prediksi permintaan … tambahkan model Machine
+  Learning Linear Regression sebagai model kelima … Pertahankan keempat model … Jangan mengubah UI,
+  dokumentasi, melakukan push, atau deployment terlebih dahulu." Setelah laporan tahap mesin,
+  mahasiswa mengetik **"lanjut"** untuk UI, dokumentasi, push, dan deploy.
+- **Yang dikerjakan:**
+  - `src/lib/forecast.ts`: menambah `linear_regression` sebagai model kelima. Fitur: intercept,
+    indeks waktu `t`, dan 6 dummy hari (Senin = baseline). Koefisien dilatih dengan **OLS**
+    (persamaan normal + eliminasi Gauss–Jordan, ridge 1e-9 hanya untuk stabilitas), minimal 21
+    baris; bila kurang, model mengembalikan **tanpa ramalan** (tidak dipaksakan). Kelima model
+    memakai backtest 1-langkah 14 hari yang sama dan metrik MAPE/MAE/RMSE/bias; model dipilih per
+    produk dari MAPE terkecil (seri → Holt). `models[].evaluated_days` ditambahkan agar periode uji
+    bisa diperiksa.
+  - `scripts/check-forecast.ts`: 6 → **10 pemeriksaan**, termasuk pemulihan koefisien deret
+    `100 + 2t`, uji tanpa kebocoran data, penolakan saat data kurang, dan kesamaan periode uji.
+  - `src/app/admin/perkiraan/page.tsx`: kartu ramalan menampilkan **± pita**, grafik menampilkan
+    pita perkiraan, tabel produk menambah kolom **Model**, dan panel **Cara kerja & perbandingan
+    model** menampilkan 5 model + jumlah produk yang memilih. Saat data belum cukup, kolom model,
+    pita, dan panel perbandingan ikut disembunyikan.
+  - Dokumentasi dan screenshot diselaraskan ke angka produksi baru.
+- **Hasil / bukti (nyata):**
+  - `npm run check:forecast` → **10/10 lolos**; regresi linear belajar intersep 100, kemiringan 2,
+    ramalan hari ke-61 = 220; saat lonjakan 1.000 di hari ke-40, ramalan tetap 10; data 10 baris →
+    `fit=null`, ramalan kosong.
+  - Lokal (`mode=simulation`): MAPE gabungan **10,7%** (akurasi 89,3%), ramalan **2.498 unit**,
+    pita ± 50,2; pilihan model linear 8 / SES 9 / Holt 4 / minggu lalu 3 / rata-rata 7 = 0.
+  - Produksi setelah deploy (`mode=simulation`): MAPE **10,5%** (akurasi **89,5%**), ramalan
+    **2.507 unit**, pita ± 49,3; pilihan model **linear 10** / SES 7 / Holt 4 / minggu lalu 3 /
+    rata-rata 7 = 0. Skor model produksi: Holt 12,8% | SES 11,6% | minggu lalu 13,0% | rata-rata 7
+    14,8% | linear 11,3% (MAE 1,6; RMSE 2,4; bias 0,7), semuanya 336 hari-produk uji.
+  - Mode sistem produksi tetap 4 hari/12 kejadian → `sufficient=false`, ramalan disembunyikan.
+  - `typecheck` 0, `lint` 0, `build` sukses, `smoke` lokal dan produksi **12/12 lolos**.
+  - Screenshot produksi `20`/`21`/`22` tanpa error konsol; `22` adalah potongan panel perbandingan
+    model.
+- **Error / kendala:** pengecekan teks panel di produksi sempat `false` karena CSS mengubah teks
+  menjadi huruf besar (`text-transform: uppercase`); pemeriksaan diperbaiki menjadi tidak
+  peka huruf besar. Potongan screenshot `22` pertama masih memuat sidebar; diambil ulang dengan
+  area panel saja.
+- **File:** `src/lib/forecast.ts`, `src/app/api/admin/demand-forecast/route.ts` (tidak berubah,
+  field baru ikut tersebar), `scripts/check-forecast.ts`, `package.json` (dari tahap mesin),
+  `src/app/admin/perkiraan/page.tsx`, `README.md`, `AGENTS.md`, `docs/DESIGN.md`, `docs/PRD.md`,
+  `docs/LAPORAN.md`, `docs/PENGUJIAN.md`, `docs/DEPLOY.md`, `docs/CATATAN_DEMO.md`,
+  `docs/SLIDE.md`, `docs/SCREENSHOT.md`, `docs/RENCANA.md`,
+  `docs/screenshots/20-perkiraan-simulasi.png`, `21-perkiraan-sistem.png`,
+  `22-perbandingan-model.png`.
+- **Commit:** `feat: tambah regresi linear sebagai model ramalan kelima` (332186f),
+  `feat: tampilkan lima model dan pita ramalan di halaman perkiraan` (efbd9ed), lalu commit
+  dokumentasi + screenshot ini.

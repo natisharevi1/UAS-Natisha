@@ -53,11 +53,14 @@ Halaman `/admin/perkiraan` meramalkan permintaan **7 hari ke depan** per produk 
 | **Data simulasi** | Tabel `demand_simulation` (90 hari, dibuat skrip `npm run db:demand`) | **DATA SIMULASI** — bukan penjualan nyata, dipakai untuk demonstrasi model |
 | **Data sistem** | Jumlah kemunculan produk di `recommendations` per hari | Data nyata, tetapi hanya tanda minat — **bukan penjualan** |
 
-Metode: **Holt** (rata-rata eksponensial + tren) × pola hari dalam minggu, diuji dengan
-**backtest 14 hari** (model hanya melihat data sebelum hari uji). Galat dilaporkan sebagai MAPE
-tertimbang = total |ramalan − aktual| ÷ total aktual. Bila data sistem belum mencapai 14 hari
-berisi data dan 50 kejadian, ramalan **disembunyikan** dan halaman menampilkan peringatan —
-tidak ada angka yang dikarang. Logika ada di `src/lib/forecast.ts` (tanpa library tambahan).
+Metode: **lima model** diuji dengan backtest yang sama (14 hari terakhir, tiap hari uji hanya
+memakai data sebelumnya): Holt + pola mingguan, pemulusan eksponensial + mingguan, nilai minggu
+lalu, rata-rata 7 hari, dan **regresi linear** (tren waktu + dummy hari, dilatih dengan OLS pada
+data historis). Model dengan MAPE terkecil dipilih otomatis per produk. Galat dilaporkan sebagai
+MAPE tertimbang = total |ramalan − aktual| ÷ total aktual, ditambah MAE, RMSE, dan bias. Bila data
+sistem belum mencapai 14 hari berisi data dan 50 kejadian, ramalan **disembunyikan** dan halaman
+menampilkan peringatan — tidak ada angka yang dikarang. Logika ada di `src/lib/forecast.ts` (tanpa
+library tambahan).
 
 ---
 
@@ -83,6 +86,7 @@ loreal-skinmatch/                 # nama folder lama, isi sudah Emina × SkinMat
 ├─ scripts/init-db.mjs            # buat ulang tabel + seed
 ├─ scripts/migrate-features.mjs   # migrasi aman untuk fitur baru (tanpa hapus data)
 ├─ scripts/eval-recommender.ts    # evaluasi rule-based vs baseline popularitas
+├─ scripts/check-forecast.ts      # uji deterministik mesin ramalan (5 model)
 ├─ scripts/seed-demand.mjs        # isi 90 hari data SIMULASI permintaan (bukan penjualan nyata)
 ├─ src/app/(site)/                # halaman pengguna: katalog, produk/[id], kuesioner, hasil/[id], riwayat, login, register
 ├─ src/app/admin/                 # dashboard, katalog, produk, kuesioner, aturan, perkiraan
@@ -189,14 +193,15 @@ Prediksi permintaan (`/admin/perkiraan`, mode **data simulasi** — 90 hari data
 ```text
 Total 90 hari : 29.757 unit
 Rata-rata     : 330,6 unit/hari
-Ramalan 7 hari: 2.410 unit
-Backtest 14 hari: akurasi 92,7% (MAPE tertimbang 7,3%)
+Ramalan 7 hari: 2.507 unit (pita ± 49,3)
+Backtest 14 hari: akurasi 89,5% (MAPE tertimbang 10,5%)
+Pilihan model : linear 10 produk, SES 7, Holt 4, minggu lalu 3, rata-rata 7 = 0
 ```
 
 Porsi tiap produk mengikuti berapa kali produk itu muncul di hasil kuesioner (data
-`recommendations`), jadi contohnya dekat dengan aktivitas sistem. Mode **data sistem** hanya
-punya 4 hari berisi data / 12 kejadian, jadi ramalan disembunyikan. Angka di atas adalah hasil
-pada **DATA SIMULASI**, bukan penjualan nyata.
+`recommendations`), jadi contohnya dekat dengan aktivitas sistem. Mode **data sistem** di produksi
+baru punya 4 hari berisi data / 12 kejadian (lokal 5 hari / 30 kejadian), jadi ramalan
+disembunyikan. Angka di atas adalah hasil pada **DATA SIMULASI**, bukan penjualan nyata.
 
 ---
 
@@ -228,7 +233,7 @@ pada **DATA SIMULASI**, bukan penjualan nyata.
    "data sistem" hanya menghitung kemunculan produk di hasil kuesioner (data 5 hari / 30 kejadian
    saat ini, terlalu sedikit), sehingga halaman menampilkan peringatan dan menyembunyikan ramalan.
    Mode "data simulasi" memakai 90 hari data buatan berlabel **DATA SIMULASI**; akurasi backtest
-   (92,7%) mengukur kecocokan model pada data simulasi itu, bukan akurasi di dunia nyata.
+   (89,5%) mengukur kecocokan model pada data simulasi itu, bukan akurasi di dunia nyata.
 
 Rincian lengkap: `docs/PENGUJIAN.md` §6.
 
@@ -245,6 +250,6 @@ Rincian lengkap: `docs/PENGUJIAN.md` §6.
 | `docs/DEPLOY.md` | Panduan deploy + hasil deploy 25–26 Desember 2026 |
 | `docs/SLIDE.md` | Kerangka slide, skrip demo 7 menit, 20 tanya jawab |
 | `docs/CATATAN_DEMO.md` | Kartu hafalan demo + checklist persiapan sidang |
-| `docs/SCREENSHOT.md` | Daftar 21 screenshot dan cara mengambil ulang |
+| `docs/SCREENSHOT.md` | Daftar 22 screenshot dan cara mengambil ulang |
 | `docs/AGENT_LOG.md` | Catatan kerja per tahap (prompt, hasil, error) |
 | `docs/RENCANA.md` | Rencana & status pekerjaan |

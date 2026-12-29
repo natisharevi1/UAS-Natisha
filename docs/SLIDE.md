@@ -114,8 +114,12 @@ Sisipkan tangkapan layar atau demo langsung:
 - Kenyataan data: **tidak ada data penjualan** di sistem → dua mode berlabel:
   - **Data sistem**: berapa kali produk muncul di hasil kuesioner (tanda minat, bukan penjualan).
   - **Data simulasi**: 90 hari data buatan, ditandai jelas **DATA SIMULASI**.
-- Model: Holt (rata-rata eksponensial + tren) × pola hari dalam minggu.
-- Uji: backtest 14 hari → akurasi **92,7%** pada data simulasi (bukan klaim dunia nyata).
+- Model: **lima** — Holt + pola mingguan, pemulusan eksponensial, nilai minggu lalu, rata-rata
+  7 hari, dan **regresi linear** (tren + dummy hari, dilatih dengan OLS pada data historis).
+- Sistem menguji kelimanya pada 14 hari uji yang sama, lalu memilih **MAPE terkecil per produk**.
+  Backtest 14 hari pada data simulasi: akurasi **89,5%** (MAPE 10,5%); regresi linear dipilih
+  untuk 10 dari 24 produk.
+- Pita ramalan ditampilkan sebagai **perkiraan kasar** dari sebaran galat, bukan jaminan.
 - Porsi contoh mengikuti produk yang sering muncul di hasil kuesioner.
 - Kejujuran: bila data < 14 hari/50 kejadian, ramalan **disembunyikan**, bukan dikarang.
 
@@ -205,9 +209,14 @@ utama, dan urutan cadangan bila ada yang gagal).
     DATA SIMULASI, dengan porsi per produk mengikuti kemunculan di hasil kuesioner; mode sistem
     hanya menghitung kemunculan produk di hasil kuesioner.
 22. **Bagaimana Anda tahu ramalannya bagus?**
-    Backtest 14 hari: model hanya melihat data sebelum hari uji, lalu dibandingkan dengan aktual.
-    Pada data simulasi hasilnya 92,7%; pada data sistem nyata ramalan disembunyikan karena baru
-    4 hari/12 kejadian. Kami tidak mengklaim akurasi dunia nyata.
+    Backtest 14 hari: setiap model hanya melihat data sebelum hari uji, lalu dibandingkan dengan
+    aktual. Pada data simulasi MAPE gabungan 10,5% (akurasi 89,5%); pada data sistem nyata ramalan
+    disembunyikan karena baru 4 hari/12 kejadian. Kami tidak mengklaim akurasi dunia nyata.
+23. **Di mana machine learning-nya, bukan rumus biasa?**
+    Regresi linear **dilatih** dengan OLS pada data historis: koefisien tren dan hari dihitung dari
+    data, bukan ditulis manual. Pada uji deterministik, deret `100 + 2t` menghasilkan intersep 100
+    dan kemiringan 2, lalu ramalan hari ke-61 tepat 220. Model ini ikut dipilih otomatis bila
+    MAPE-nya terkecil untuk suatu produk.
 
 ---
 

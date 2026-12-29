@@ -19,7 +19,7 @@ Cetak/salin bagian §1–§3 saja; sisanya untuk persiapan.
 | Angka evaluasi | precision@3 **0.967** vs baseline **0.400** (20 profil) |
 
 Angka pendukung bila ditanya: 5 pertanyaan kuesioner, 4 aturan prioritas, 12 pemeriksaan uji asap
-(12/12 lolos), 9 tabel database, 21 screenshot di `docs/screenshots/`.
+(12/12 lolos), 9 tabel database, 22 screenshot di `docs/screenshots/`.
 
 > **Penting soal tautan Vercel:** selalu pakai **https://uas-natisha.vercel.app** (domain produksi).
 > Jangan memakai tautan dari tombol **Visit Deployment** seperti
@@ -57,8 +57,8 @@ justru bagus untuk menunjukkan riwayat; sebutkan “hasil baru otomatis masuk ri
 | “Bagaimana kalau tidak ada produk yang cocok?” | Ada dua mode cadangan: `popular_fallback` bila semua skor 0, dan `no_candidate` bila katalog kosong. Filter jenis kulit tetap dihormati. |
 | “Apakah aman untuk pengguna?” | Password di-hash bcrypt, sesi JWT di cookie HttpOnly, endpoint admin menolak tamu (401) dan pengguna biasa (403), dan data hasil hanya bisa dibuka pemiliknya. |
 | “Apa keterbatasan terbesarnya?” | Katalog belum punya toner/serum/masker karena listing resmi belum terverifikasi, upload gambar tidak permanen di Vercel, dan evaluasi memakai ground truth dummy sehingga mengukur konsistensi internal. |
-| “Apakah ada prediksi permintaan?” | Ada di menu admin **Perkiraan Permintaan**: ramalan 7 hari dengan Holt + pola mingguan. Sistem tidak punya data penjualan, jadi mode **Data simulasi** diberi label DATA SIMULASI, sedangkan mode **Data sistem** hanya memakai kemunculan produk di kuesioner dan ramalannya disembunyikan bila data belum cukup. |
-| "Akurasi ramalannya berapa?" | 92,7% pada backtest 14 hari **data simulasi** - bukan klaim dunia nyata. Porsi datanya mengikuti produk yang sering muncul di hasil kuesioner. Pada data sistem (4 hari/12 kejadian) halaman menampilkan peringatan, bukan angka. |
+| “Apakah ada prediksi permintaan?” | Ada di menu admin **Perkiraan Permintaan**: ramalan 7 hari dengan 5 model (Holt, SES, seasonal naive, rata-rata 7, regresi linear). Sistem memilih model dengan MAPE terkecil per produk. Sistem tidak punya data penjualan, jadi mode **Data simulasi** diberi label DATA SIMULASI, sedangkan mode **Data sistem** hanya memakai kemunculan produk di kuesioner dan ramalannya disembunyikan bila data belum cukup. |
+| "Akurasi ramalannya berapa?" | 89,5% (MAPE 10,5%) pada backtest 14 hari **data simulasi** - bukan klaim dunia nyata. Model regresi linear dipilih untuk 10 dari 24 produk. Porsi datanya mengikuti produk yang sering muncul di hasil kuesioner. Pada data sistem (4 hari/12 kejadian) halaman menampilkan peringatan, bukan angka. |
 
 Daftar lengkap 22 tanya jawab ada di `docs/SLIDE.md` §3.
 
@@ -76,7 +76,7 @@ Urutan cadangan, dari yang paling ringan:
 3. **Login gagal** → pastikan memakai tombol **PENGGUNA**/**ADMIN** (mengisi otomatis), lalu
    **Masuk**; jangan mengetik manual di depan kelas.
 4. **Internet mati** → buka tab yang sudah dimuat sebelumnya, atau jatuh ke screenshot
-   `docs/screenshots/` (21 file, urut sesuai alur).
+   `docs/screenshots/` (22 file, urut sesuai alur).
 5. **Situs tidak bisa diakses sama sekali** → jalankan lokal: PostgreSQL port 55432, lalu
    `npm run build` + `npm run start`, buka `http://127.0.0.1:3000`.
 

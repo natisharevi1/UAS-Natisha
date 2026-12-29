@@ -35,7 +35,7 @@
 | Dashboard admin | total produk/pengguna/kuesioner/rekomendasi, top produk | cocok dengan isi DB |
 | UI browser | katalog + filter + pencarian, detail, kuesioner 5 langkah, hasil + rutinitas, riwayat + perbandingan, admin + aturan | berhasil |
 | Uji asap otomatis | `npm run smoke` (12 pemeriksaan) | 12/12 lolos |
-| Prediksi permintaan | API mode sistem & simulasi, 401/403/422, backtest 14 hari | sesuai; akurasi simulasi 92,7% |
+| Prediksi permintaan | API mode sistem & simulasi, 401/403/422, backtest 14 hari, 5 model | sesuai; akurasi simulasi 89,5% |
 | Deploy online | Vercel + Neon, `npm run smoke -- https://uas-natisha.vercel.app` | live, 12/12 lolos |
 | Build tanpa database | `DATABASE_URL` diarahkan ke alamat mati, lalu `npm run build` | exit 0 (build tidak butuh DB) |
 | Evaluasi AI | `npm run eval` (rule-based vs baseline populer) | precision@3 0,967 vs 0,400 |
@@ -422,10 +422,26 @@ Data uji dihapus setelah pemeriksaan: kuesioner #4 dihapus lewat SQL terbatas
 
 ---
 
-### 4.8 Uji fitur prediksi permintaan (29 Desember 2026)
+### 4.8 Uji fitur prediksi permintaan (30 Desember 2026)
 
 Fitur `/admin/perkiraan` menambah 3 pemeriksaan pada `npm run smoke` (total 12). Output §4.5 dan
 §4.6 dipertahankan apa adanya karena dijalankan saat skrip masih berisi 9 pemeriksaan.
+
+Uji mesin tanpa database, `npm run check:forecast` (10 pemeriksaan):
+
+```text
+OK  Deret datar: semua model meramal 5 dan MAPE 0
+OK  Faktor mingguan dibatasi 0,75–1,35
+OK  Backtest tidak memakai data masa depan
+OK  Aturan seri memilih holt_weekly
+OK  Total ramalan = jumlah ramalan produk, pita konsisten
+OK  Lima model lengkap dan jumlah pilihan sesuai produk
+OK  Regresi linear belajar tren (intersep 100, kemiringan 2) — ramalan besok=220
+OK  Regresi linear tidak memakai data masa depan — ramalan=10 (aktual 1000)
+OK  Data kurang: regresi linear tidak memaksakan ramalan — baris=10 fit=null ramalan=0
+OK  Lima model memakai periode uji yang sama — hari uji per model=14,14,14,14,14
+10/10 pemeriksaan lolos.
+```
 
 Uji API langsung ke build produksi lokal (`http://127.0.0.1:3100`):
 
@@ -437,8 +453,9 @@ GET /api/admin/demand-forecast?mode=xxx (admin)        -> 422
 
 mode=simulation                                        -> 200
    coverage : 90 hari, 90 hari berisi data, 29.757 unit, sufficient=true
-   ramalan  : 2.410 unit / 7 hari
-   backtest : 14 hari, akurasi 92,8% (MAPE 7,2%)
+   ramalan  : 2.498 unit / 7 hari, pita ± 50,2
+   backtest : 336 hari-produk, MAPE gabungan 10,7% (akurasi 89,3%)
+   pilihan  : linear 8, SES 9, Holt 4, minggu lalu 3, rata-rata 7 = 0
    produk   : 24
 
 mode=system                                            -> 200
@@ -449,22 +466,26 @@ mode=system                                            -> 200
 
 Data simulasi dibagi mengikuti aktivitas kuesioner: 65% bobot popularitas katalog + 35% kemunculan
 relatif produk di tabel `recommendations`. Karena setiap database punya riwayat kuesioner sendiri,
-angka akurasi lokal dan produksi bisa berbeda 0,1 poin (lihat blok produksi di bawah).
+angka lokal dan produksi bisa berbeda sedikit (lihat blok produksi di bawah).
 
 Uji tampilan dengan Chrome headless pada lebar 1280 px:
 
-- Mode simulasi: 4 kartu (29.757 / 330,6 / 2.410 / 92,8%), grafik 30 hari + garis ramalan
-  putus-putus, tabel 10 produk dengan kolom galat.
+- Mode simulasi: 4 kartu (29.757 / 330,6 / 2.498 / 89,3%), grafik 30 hari + garis ramalan
+  putus-putus + pita perkiraan, tabel 10 produk dengan kolom **Model**, ramalan, dan galat.
+- Panel **Cara kerja & perbandingan model**: tabel 5 model dengan MAPE/MAE/RMSE/bias dan jumlah
+  produk yang memilih tiap model.
 - Mode sistem: peringatan “Data belum cukup … 5 hari … 30 kejadian”, kartu ramalan & akurasi
-  menampilkan `–`, judul grafik berubah menjadi **Aktivitas tercatat**, kolom ramalan/galat hilang.
+  menampilkan `–`, judul grafik berubah menjadi **Aktivitas tercatat**, kolom model/ramalan/galat
+  dan panel perbandingan hilang.
 - Tidak ada error konsol.
 
-Bukti gambar: `docs/screenshots/20-perkiraan-simulasi.png` dan `21-perkiraan-sistem.png`.
+Bukti gambar: `docs/screenshots/20-perkiraan-simulasi.png`,
+`21-perkiraan-sistem.png`, dan `22-perbandingan-model.png`.
 
 `npm run smoke` lokal (12 pemeriksaan): **12/12 lolos**, termasuk
 “GET /api/admin/demand-forecast sebagai admin — status 200, 24 produk, 29757 unit simulasi”.
 
-Uji ulang ke **produksi** setelah deploy (29 Desember 2026, `https://uas-natisha.vercel.app`):
+Uji ulang ke **produksi** setelah deploy (30 Desember 2026, `https://uas-natisha.vercel.app`):
 
 ```text
 npm run smoke -- https://uas-natisha.vercel.app   -> 12/12 lolos
@@ -472,7 +493,15 @@ GET /admin/perkiraan (admin)                      -> 200
 
 mode=simulation -> 200
    label DATA SIMULASI, 90/90 hari, 29.757 unit, sufficient=true
-   ramalan 2.410 unit/7 hari, backtest 14 hari, akurasi 92,7% (MAPE 7,3%), 24 produk
+   ramalan 2.507 unit/7 hari, pita ± 49,3
+   backtest 336 hari-produk, MAPE gabungan 10,5% (akurasi 89,5%), 24 produk
+
+perbandingan model produksi (semua 336 hari-produk uji):
+   Holt            MAPE 12,8%  MAE 1,9  RMSE 2,8  bias -0,2  dipilih 4
+   SES             MAPE 11,6%  MAE 1,7  RMSE 2,6  bias -0,2  dipilih 7
+   Minggu lalu     MAPE 13,0%  MAE 1,9  RMSE 2,7  bias -0,3  dipilih 3
+   Rata-rata 7     MAPE 14,8%  MAE 2,2  RMSE 3,2  bias -0,2  dipilih 0
+   Regresi linear  MAPE 11,3%  MAE 1,6  RMSE 2,4  bias  0,7  dipilih 10
 
 mode=system -> 200
    4 hari berisi data, 12 kejadian, sufficient=false (ramalan disembunyikan di UI)
@@ -530,7 +559,7 @@ sehingga evaluasi mengukur konsistensi internal sistem, bukan kepuasan pengguna 
    kategori yang tidak tersedia.
 7. Prediksi permintaan bukan ramalan penjualan: tidak ada tabel transaksi. Mode “data sistem”
    hanya memakai kemunculan produk di hasil kuesioner (lokal 30 kejadian / 5 hari, produksi 12
-   kejadian / 4 hari, `sufficient=false` sehingga ramalan disembunyikan). Akurasi 92,7% berasal
+   kejadian / 4 hari, `sufficient=false` sehingga ramalan disembunyikan). Akurasi 89,5% berasal
    dari backtest pada data simulasi berlabel — porsi antarproduknya mengikuti riwayat kuesioner,
-   tetapi angkanya tetap buatan, bukan validasi di dunia nyata; model tidak menangani musiman
-   panjang dan tidak memberi interval kepercayaan.
+   tetapi angkanya tetap buatan, bukan validasi di dunia nyata. Pemilihan model memakai 14 hari
+   uji, pita ramalan hanya perkiraan kasar, dan musiman panjang (mis. Ramadan) belum ditangani.
