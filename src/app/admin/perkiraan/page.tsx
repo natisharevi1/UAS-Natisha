@@ -31,6 +31,29 @@ type ProductRow = {
   mape: number | null;
   accuracy: number | null;
   evaluated_days: number;
+  model: string;
+  model_label: string;
+  mae: number | null;
+  rmse: number | null;
+  bias: number | null;
+};
+
+type ModelScore = {
+  key: string;
+  label: string;
+  mape: number | null;
+  mae: number | null;
+  rmse: number | null;
+  bias: number | null;
+  evaluated_days: number;
+  chosen_products: number;
+};
+
+type ForecastInterval = {
+  daily_band: number;
+  total_band: number;
+  confidence: number;
+  note: string;
 };
 
 type ForecastData = {
@@ -48,7 +71,20 @@ type ForecastData = {
   backtest_days: number;
   series: DayPoint[];
   forecast: DayPoint[];
+  forecast_low: DayPoint[];
+  forecast_high: DayPoint[];
+  interval: ForecastInterval | null;
+  models: ModelScore[];
+  model_summary: Record<string, number>;
   products: ProductRow[];
+};
+
+const MODEL_SHORT: Record<string, string> = {
+  holt_weekly: "Holt",
+  ses_weekly: "SES",
+  seasonal_naive: "Minggu lalu",
+  mean7: "Rata-rata 7",
+  linear_regression: "Linear",
 };
 
 const MODES: { value: Mode; label: string; hint: string }[] = [
@@ -85,12 +121,34 @@ function TrendBadge({ value }: { value: number | null }) {
   );
 }
 
+function ModelBadge({ model, fullLabel }: { model: string; fullLabel: string }) {
+  const short = MODEL_SHORT[model] ?? model;
+  return (
+    <span
+      className="inline-flex whitespace-nowrap rounded-md border border-line bg-cream/70 px-2 py-0.5 text-[11px] font-semibold text-ink-soft"
+      title={fullLabel}
+    >
+      {short}
+    </span>
+  );
+}
+
 /** Grafik garis sederhana: 30 hari terakhir (penuh) + ramalan 7 hari (putus-putus). */
-function DemandChart({ history, forecast }: { history: DayPoint[]; forecast: DayPoint[] }) {
+function DemandChart({
+  history,
+  forecast,
+  low,
+  high,
+}: {
+  history: DayPoint[];
+  forecast: DayPoint[];
+  low: DayPoint[];
+  high: DayPoint[];
+}) {
   const shown = useMemo(() => history.slice(-30), [history]);
   if (shown.length === 0) return null;
 
-  const points = [...shown, ...forecast];
+  const points = [...shown, ...forecast, ...high];
   const max = Math.max(1, ...points.map((point) => point.units));
   const width = 720;
   const height = 210;
@@ -110,6 +168,15 @@ function DemandChart({ history, forecast }: { history: DayPoint[]; forecast: Day
     .map((point, index) => `${x(shown.length - 1 + index).toFixed(1)},${y(point.units).toFixed(1)}`)
     .join(" ");
   const dividerX = x(shown.length - 1);
+  const bandPoints =
+    forecast.length > 0 && low.length === forecast.length && high.length === forecast.length
+      ? [
+          ...low.map((point, index) => `${x(shown.length + index).toFixed(1)},${y(point.units).toFixed(1)}`),
+          ...high
+            .map((point, index) => `${x(shown.length + index).toFixed(1)},${y(point.units).toFixed(1)}`)
+            .reverse(),
+        ].join(" ")
+      : "";
 
   return (
     <div>
@@ -125,6 +192,12 @@ function DemandChart({ history, forecast }: { history: DayPoint[]; forecast: Day
               aria-hidden="true"
             />
             Ramalan {forecast.length} hari
+          </span>
+        )}
+        {bandPoints !== "" && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-5 rounded bg-persimmon/15" aria-hidden="true" />
+            Pita perkiraan
           </span>
         )}
       </div>
@@ -146,6 +219,10 @@ function DemandChart({ history, forecast }: { history: DayPoint[]; forecast: Day
             strokeWidth="1"
           />
         ))}
+
+        {bandPoints !== "" && (
+          <polygon points={bandPoints} fill="var(--color-persimmon)" fillOpacity="0.13" />
+        )}
 
         <line
           x1={dividerX}
@@ -304,7 +381,12 @@ export default function AdminForecastPage() {
         {
           label: `Ramalan ${data.forecast_days} hari`,
           value: data.coverage.sufficient ? number(data.forecast_total) : "–",
-          note: data.coverage.sufficient ? "unit ke depan" : "butuh data ≥14 hari",
+          note:
+            data.coverage.sufficient && data.interval
+              ? `± ${number(data.interval.total_band)} unit`
+              : data.coverage.sufficient
+                ? "unit ke depan"
+                : "butuh data ≥14 hari",
           icon: TrendingUp,
           tone: "bg-[#fdf2e2] text-[#8a5a1c]",
         },
@@ -317,7 +399,7 @@ export default function AdminForecastPage() {
           note:
             data.accuracy === null || !data.coverage.sufficient
               ? "data belum cukup"
-              : `${data.backtest_days} hari uji`,
+              : `${data.backtest_days} hari uji · ${data.models.length} model`,
           icon: Target,
           tone: "bg-[#e8f4ee] text-[#2f6b4f]",
         },
@@ -468,7 +550,12 @@ export default function AdminForecastPage() {
               </div>
               <span className="chip chip-rose">{data.label}</span>
             </div>
-            <DemandChart history={data.series} forecast={sufficient ? data.forecast : []} />
+            <DemandChart
+              history={data.series}
+              forecast={sufficient ? data.forecast : []}
+              low={sufficient ? data.forecast_low : []}
+              high={sufficient ? data.forecast_high : []}
+            />
           </section>
 
           <section className="card mt-4 overflow-hidden">
@@ -497,6 +584,7 @@ export default function AdminForecastPage() {
                     <th className="px-3 py-2.5 text-right font-semibold">Tren 14 hari</th>
                     {sufficient && (
                       <>
+                        <th className="px-3 py-2.5 text-left font-semibold">Model</th>
                         <th className="px-3 py-2.5 text-right font-semibold">
                           Ramalan {data.forecast_days} hari
                         </th>
@@ -508,7 +596,7 @@ export default function AdminForecastPage() {
                 <tbody className="divide-y divide-line">
                   {productRows.slice(0, 10).map((row) => (
                     <tr key={row.product_id} className="hover:bg-cream/40">
-                      <td className="max-w-[280px] px-5 py-3">
+                      <td className="max-w-[230px] px-5 py-3">
                         <p className="truncate font-medium" title={row.name}>
                           {row.name}
                         </p>
@@ -525,6 +613,9 @@ export default function AdminForecastPage() {
                       </td>
                       {sufficient && (
                         <>
+                          <td className="px-3 py-3">
+                            <ModelBadge model={row.model} fullLabel={row.model_label} />
+                          </td>
                           <td className="px-3 py-3 text-right font-semibold tabular-nums">
                             {number(row.forecast_total)}
                           </td>
@@ -547,22 +638,84 @@ export default function AdminForecastPage() {
           <section className="card mt-4 p-5">
             <div className="flex items-start gap-2">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />
-              <div className="text-sm leading-relaxed text-ink-soft">
-                <p className="font-semibold text-ink">Cara kerja ramalan</p>
+              <div className="w-full text-sm leading-relaxed text-ink-soft">
+                <p className="font-semibold text-ink">Cara kerja &amp; perbandingan model</p>
                 <ol className="mt-1.5 list-decimal space-y-1 pl-4">
                   <li>
                     Setiap produk dihitung per hari, termasuk hari yang nol, menjadi deret{" "}
                     {data.history_days} hari.
                   </li>
                   <li>
-                    Model <em>Holt</em> (rata-rata eksponensial + tren) memperkirakan level dan arah
-                    tren; hasilnya dikalikan pola hari dalam minggu (Senin–Minggu).
+                    Lima model diuji pada <strong>{data.backtest_days} hari uji</strong> yang sama.
+                    Tiap hari uji hanya memakai data sebelum hari itu, jadi tidak ada data masa depan
+                    yang bocor.
                   </li>
                   <li>
-                    Kualitas diuji <strong>backtest {data.backtest_days} hari</strong>: model hanya
-                    memakai data sebelum hari uji. Galat = total |ramalan − aktual| ÷ total aktual.
+                    Model dengan galat terkecil (MAPE) dipilih otomatis untuk tiap produk. Kolom{" "}
+                    <strong>Galat</strong> di tabel produk adalah MAPE model terpilih produk tersebut.
+                  </li>
+                  <li>
+                    Pita ramalan dihitung dari sebaran galat backtest (1,65 × simpangan baku). Itu
+                    perkiraan kasar, bukan jaminan statistik.
                   </li>
                 </ol>
+
+                {sufficient && data.models.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                      Perbandingan lima model
+                    </p>
+                    <div className="mt-2 overflow-x-auto">
+                      <table className="w-full min-w-[560px] text-sm">
+                        <thead>
+                          <tr className="border-y border-line bg-cream/60 text-left text-xs uppercase tracking-wide text-ink-soft">
+                            <th className="px-3 py-2 font-semibold">Model</th>
+                            <th className="px-3 py-2 text-right font-semibold">MAPE</th>
+                            <th className="px-3 py-2 text-right font-semibold">MAE</th>
+                            <th className="px-3 py-2 text-right font-semibold">RMSE</th>
+                            <th className="px-3 py-2 text-right font-semibold">Bias</th>
+                            <th className="px-3 py-2 text-right font-semibold">Produk memilih</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                          {data.models.map((model) => (
+                            <tr key={model.key}>
+                              <td className="px-3 py-2">
+                                <span className="font-medium text-ink">
+                                  {MODEL_SHORT[model.key] ?? model.label}
+                                </span>
+                                <span className="block text-[11px] text-ink-soft">{model.label}</span>
+                              </td>
+                              <td className="px-3 py-2 text-right tabular-nums">
+                                {model.mape === null
+                                  ? "–"
+                                  : `${model.mape.toLocaleString("id-ID")}%`}
+                              </td>
+                              <td className="px-3 py-2 text-right tabular-nums">
+                                {model.mae === null ? "–" : model.mae.toLocaleString("id-ID")}
+                              </td>
+                              <td className="px-3 py-2 text-right tabular-nums">
+                                {model.rmse === null ? "–" : model.rmse.toLocaleString("id-ID")}
+                              </td>
+                              <td className="px-3 py-2 text-right tabular-nums">
+                                {model.bias === null ? "–" : model.bias.toLocaleString("id-ID")}
+                              </td>
+                              <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                                {model.chosen_products}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="mt-2 text-xs text-ink-soft">
+                      Semua model memakai {data.models[0]?.evaluated_days ?? 0} hari-produk uji yang
+                      sama. Angka agregat bisa berbeda dari tabel per produk karena tiap produk
+                      memakai model yang paling cocok untuknya.
+                    </p>
+                  </div>
+                )}
+
                 <p className="mt-2">
                   Ramalan ini alat bantu prototipe, bukan jaminan. Mode data sistem memakai tanda
                   minat dari kuesioner, sehingga angkanya kecil dan belum layak untuk keputusan stok.
