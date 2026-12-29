@@ -1,6 +1,7 @@
 -- Skema database SkinMatch × Emina (PostgreSQL)
 -- Dijalankan oleh scripts/init-db.mjs. Skrip ini MENGHAPUS lalu membuat ulang tabel.
 
+DROP TABLE IF EXISTS demand_simulation CASCADE;
 DROP TABLE IF EXISTS feedback CASCADE;
 DROP TABLE IF EXISTS recommendations CASCADE;
 DROP TABLE IF EXISTS recommendation_rule_products CASCADE;
@@ -132,3 +133,16 @@ CREATE TABLE feedback (
 );
 
 CREATE INDEX idx_feedback_product ON feedback (product_id);
+
+-- ------------------------------------------------------------------ permintaan (simulasi)
+-- Riwayat permintaan HARIAN hasil SIMULASI untuk fitur perkiraan permintaan.
+-- Sengaja dipisah dari tabel transaksi karena proyek ini tidak punya penjualan nyata.
+-- Mode "data sistem" TIDAK memakai tabel ini; ia menghitung dari tabel recommendations.
+CREATE TABLE demand_simulation (
+  product_id INTEGER NOT NULL REFERENCES products (id) ON DELETE CASCADE,
+  day        DATE NOT NULL,
+  units      INTEGER NOT NULL CHECK (units >= 0),
+  PRIMARY KEY (product_id, day)
+);
+
+CREATE INDEX idx_demand_simulation_day ON demand_simulation (day);

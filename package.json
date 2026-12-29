@@ -12,6 +12,7 @@
     "db:init": "node --env-file=.env.local scripts/init-db.mjs",
     "db:products": "node --env-file=.env.local scripts/sync-products.mjs",
     "db:migrate": "node --env-file=.env.local scripts/migrate-features.mjs",
+    "db:demand": "node --env-file=.env.local scripts/seed-demand.mjs",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {

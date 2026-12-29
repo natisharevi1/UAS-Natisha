@@ -11,6 +11,7 @@ import {
   Package,
   ShoppingBag,
   SlidersHorizontal,
+  TrendingUp,
 } from "lucide-react";
 import type { User } from "@/lib/types";
 
@@ -20,6 +21,7 @@ const NAV = [
   { href: "/admin/produk", label: "Kelola Produk", icon: Package },
   { href: "/admin/kuesioner", label: "Kelola Kuesioner", icon: ClipboardList },
   { href: "/admin/aturan", label: "Aturan Rekomendasi", icon: SlidersHorizontal },
+  { href: "/admin/perkiraan", label: "Perkiraan Permintaan", icon: TrendingUp },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
