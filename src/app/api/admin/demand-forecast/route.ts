@@ -18,13 +18,16 @@ type RawRow = {
 
 type ProductRow = { id: number; name: string; category: string };
 
-/** Daftar tanggal (YYYY-MM-DD) sepanjang `days` hari, berakhir hari ini. */
-function calendar(days: number): string[] {
-  const now = new Date();
-  const end = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+/** Daftar tanggal (YYYY-MM-DD) sepanjang `days` hari, berakhir di `endMs`. */
+function calendar(days: number, endMs: number): string[] {
   return Array.from({ length: days }, (_, index) =>
-    new Date(end - (days - 1 - index) * 86_400_000).toISOString().slice(0, 10),
+    new Date(endMs - (days - 1 - index) * 86_400_000).toISOString().slice(0, 10),
   );
+}
+
+function todayUtc(): number {
+  const now = new Date();
+  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
 /**
@@ -42,8 +45,22 @@ export async function GET(request: Request) {
       throw new ApiError(422, "Mode harus 'system' atau 'simulation'.");
     }
 
-    const days = calendar(HISTORY_DAYS);
+    // Data simulasi bisa berakhir sebelum hari ini (belum diisi ulang). Jangan
+    // memaksa deret sampai hari ini, karena hari kosong akan terbaca sebagai nol
+    // dan membuat ramalan turun palsu.
+    let endMs = todayUtc();
+    if (mode === "simulation") {
+      const [last] = await sql<{ last: string | null }[]>`
+        SELECT MAX(day)::text AS last FROM demand_simulation
+      `;
+      if (last?.last) {
+        endMs = Math.min(todayUtc(), Date.parse(`${last.last}T00:00:00Z`));
+      }
+    }
+
+    const days = calendar(HISTORY_DAYS, endMs);
     const startDay = days[0];
+    const endDay = days[days.length - 1];
 
     const products = await sql<ProductRow[]>`
       SELECT id, name, category
@@ -62,6 +79,7 @@ export async function GET(request: Request) {
             FROM recommendations r
             JOIN assessments a ON a.id = r.assessment_id
             WHERE a.created_at >= ${startDay}::date
+              AND (a.created_at AT TIME ZONE 'UTC')::date <= ${endDay}::date
             GROUP BY r.product_id, (a.created_at AT TIME ZONE 'UTC')::date
           `
         : await sql<RawRow[]>`
@@ -71,6 +89,7 @@ export async function GET(request: Request) {
               d.units
             FROM demand_simulation d
             WHERE d.day >= ${startDay}::date
+              AND d.day <= ${endDay}::date
           `;
 
     // Produk aktif selalu muncul (walau nol) supaya tabel tidak menipu.
