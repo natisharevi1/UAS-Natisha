@@ -110,6 +110,8 @@ export type ProductForecast = {
   mae: number | null;
   rmse: number | null;
   bias: number | null;
+  /** Simpangan baku galat backtest model terpilih (dipakai saran stok). */
+  error_sd: number | null;
 };
 
 export type DemandForecast = {
@@ -527,6 +529,10 @@ export function buildForecast(series: DemandSeries[], options: ForecastOptions =
       mae: chosenScore.mae,
       rmse: chosenScore.rmse,
       bias: chosenScore.bias,
+      error_sd:
+        chosenStats.errors.length >= 2
+          ? Math.round(standardDeviation(chosenStats.errors) * 100) / 100
+          : null,
     };
   });
 

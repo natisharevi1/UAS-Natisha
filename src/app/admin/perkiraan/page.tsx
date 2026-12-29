@@ -56,6 +56,30 @@ type ForecastInterval = {
   note: string;
 };
 
+type StockRow = {
+  product_id: number;
+  name: string;
+  category: string;
+  daily_average: number;
+  forecast_total: number;
+  safety_stock: number;
+  reorder_point: number;
+  stock_target: number;
+  model: string;
+  model_label: string;
+  mape: number | null;
+};
+
+type StockPlan = {
+  lead_time_days: number;
+  service_level: number;
+  z: number;
+  horizon_days: number;
+  rows: StockRow[];
+  totals: { need_week: number; safety_stock: number; reorder_point: number; stock_target: number };
+  note: string;
+};
+
 type ForecastData = {
   mode: Mode;
   label: string;
@@ -76,6 +100,8 @@ type ForecastData = {
   interval: ForecastInterval | null;
   models: ModelScore[];
   model_summary: Record<string, number>;
+  stock: StockPlan | null;
+  stock_options: { leadTimeDays: number; serviceLevel: number };
   products: ProductRow[];
 };
 
@@ -90,6 +116,13 @@ const MODEL_SHORT: Record<string, string> = {
 const MODES: { value: Mode; label: string; hint: string }[] = [
   { value: "simulation", label: "Data simulasi", hint: "90 hari data contoh" },
   { value: "system", label: "Data sistem", hint: "dari hasil kuesioner" },
+];
+
+const LEAD_TIME_CHOICES = [1, 2, 3, 5, 7, 10, 14];
+const SERVICE_CHOICES = [
+  { value: 0.8, label: "80%" },
+  { value: 0.9, label: "90%" },
+  { value: 0.95, label: "95%" },
 ];
 
 function number(value: number): string {
@@ -299,11 +332,19 @@ export default function AdminForecastPage() {
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [leadTime, setLeadTime] = useState(3);
+  const [serviceLevel, setServiceLevel] = useState(0.9);
 
   useEffect(() => {
     let active = true;
 
-    fetch(`/api/admin/demand-forecast?mode=${mode}`, { cache: "no-store" })
+    const query = new URLSearchParams({
+      mode,
+      lead: String(leadTime),
+      service: String(serviceLevel),
+    });
+
+    fetch(`/api/admin/demand-forecast?${query.toString()}`, { cache: "no-store" })
       .then(async (res) => {
         const body = (await res.json().catch(() => ({}))) as Partial<ForecastData> & { error?: string };
         if (res.status === 401 || res.status === 403) {
@@ -326,7 +367,7 @@ export default function AdminForecastPage() {
     return () => {
       active = false;
     };
-  }, [mode, reloadKey]);
+  }, [mode, leadTime, serviceLevel, reloadKey]);
 
   function selectMode(next: Mode) {
     if (next === mode) return;
@@ -407,6 +448,7 @@ export default function AdminForecastPage() {
     : [];
 
   const sufficient = data?.coverage.sufficient ?? false;
+  const exportUrl = `/api/admin/demand-forecast/export?mode=${mode}&lead=${leadTime}&service=${serviceLevel}`;
   const productRows = data
     ? sufficient
       ? data.products
@@ -635,6 +677,132 @@ export default function AdminForecastPage() {
             </div>
           </section>
 
+          {sufficient && data.stock && (
+            <section className="card mt-4 overflow-hidden">
+              <div className="flex flex-wrap items-start justify-between gap-3 p-5 pb-3">
+                <div>
+                  <h2 className="font-display text-lg font-bold">Saran stok</h2>
+                  <p className="text-xs text-ink-soft">
+                    Kebutuhan {data.stock.horizon_days} hari + cadangan galat ramalan. Bukan pesanan
+                    otomatis.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">
+                    Lead time
+                    <select
+                      value={leadTime}
+                      onChange={(event) => setLeadTime(Number(event.target.value))}
+                      className="field-input mt-1 block w-24 py-1.5 text-sm"
+                    >
+                      {LEAD_TIME_CHOICES.map((day) => (
+                        <option key={day} value={day}>
+                          {day} hari
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">
+                    Service level
+                    <select
+                      value={serviceLevel}
+                      onChange={(event) => setServiceLevel(Number(event.target.value))}
+                      className="field-input mt-1 block w-24 py-1.5 text-sm"
+                    >
+                      {SERVICE_CHOICES.map((item) => (
+                        <option key={item.value} value={item.value}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <a href={exportUrl} className="btn btn-outline btn-sm" download>
+                    Unduh CSV
+                  </a>
+                </div>
+              </div>
+
+              <div className="grid gap-3 border-y border-line bg-cream/50 px-5 py-3 text-sm sm:grid-cols-3">
+                <p>
+                  <span className="block text-[11px] uppercase tracking-wide text-ink-soft">
+                    Siapkan stok semua produk
+                  </span>
+                  <span className="font-display text-xl font-bold">
+                    {number(data.stock.totals.stock_target)} unit
+                  </span>
+                </p>
+                <p>
+                  <span className="block text-[11px] uppercase tracking-wide text-ink-soft">
+                    Total safety stock
+                  </span>
+                  <span className="font-display text-xl font-bold">
+                    {number(data.stock.totals.safety_stock)} unit
+                  </span>
+                </p>
+                <p>
+                  <span className="block text-[11px] uppercase tracking-wide text-ink-soft">
+                    Titik pesan ulang gabungan
+                  </span>
+                  <span className="font-display text-xl font-bold">
+                    {number(data.stock.totals.reorder_point)} unit
+                  </span>
+                </p>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-sm">
+                  <thead>
+                    <tr className="border-b border-line bg-cream/60 text-left text-xs uppercase tracking-wide text-ink-soft">
+                      <th className="px-5 py-2.5 font-semibold">Produk</th>
+                      <th className="px-3 py-2.5 text-right font-semibold">
+                        Ramalan {data.stock.horizon_days} hari
+                      </th>
+                      <th className="px-3 py-2.5 text-right font-semibold">Safety stock</th>
+                      <th className="px-3 py-2.5 text-right font-semibold">Titik pesan ulang</th>
+                      <th className="px-5 py-2.5 text-right font-semibold">Siapkan stok</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {data.stock.rows.slice(0, 10).map((row) => (
+                      <tr key={row.product_id} className="hover:bg-cream/40">
+                        <td className="max-w-[230px] px-5 py-3">
+                          <p className="line-clamp-2 font-medium leading-snug" title={row.name}>
+                            {row.name}
+                          </p>
+                          <p className="text-xs text-ink-soft">
+                            {categoryLabel(row.category)} · {row.daily_average.toLocaleString("id-ID")}{" "}
+                            unit/hari
+                          </p>
+                        </td>
+                        <td className="px-3 py-3 text-right tabular-nums">
+                          {number(row.forecast_total)}
+                        </td>
+                        <td className="px-3 py-3 text-right tabular-nums">
+                          {number(row.safety_stock)}
+                        </td>
+                        <td className="px-3 py-3 text-right tabular-nums">
+                          {number(row.reorder_point)}
+                        </td>
+                        <td className="px-5 py-3 text-right font-semibold tabular-nums">
+                          {number(row.stock_target)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <p className="px-5 py-3 text-xs leading-relaxed text-ink-soft">
+                Asumsi yang dipakai: lead time <strong>{data.stock.lead_time_days} hari</strong>,
+                service level <strong>{Math.round(data.stock.service_level * 100)}%</strong> (z ={" "}
+                {data.stock.z.toLocaleString("id-ID")}). Safety stock = z × simpangan baku galat × √lead
+                time; titik pesan ulang = rata-rata harian × lead time + safety stock. Stok fisik yang
+                ada belum tercatat, jadi angka belum dikurangi isi gudang. Mengubah asumsi di atas
+                menghitung ulang tabel dan CSV.
+              </p>
+            </section>
+          )}
+
           <section className="card mt-4 p-5">
             <div className="flex items-start gap-2">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />
@@ -646,9 +814,9 @@ export default function AdminForecastPage() {
                     {data.history_days} hari.
                   </li>
                   <li>
-                    Lima model diuji pada <strong>{data.backtest_days} hari uji</strong> yang sama.
-                    Tiap hari uji hanya memakai data sebelum hari itu, jadi tidak ada data masa depan
-                    yang bocor.
+                    Lima model diuji pada <strong>{data.backtest_days} hari-produk uji</strong> yang
+                    sama. Tiap hari uji hanya memakai data sebelum hari itu, jadi tidak ada data
+                    masa depan yang bocor.
                   </li>
                   <li>
                     Model dengan galat terkecil (MAPE) dipilih otomatis untuk tiap produk. Kolom{" "}

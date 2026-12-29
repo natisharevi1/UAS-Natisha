@@ -158,6 +158,33 @@ async function main() {
         res.status === 200 && count > 0 && units > 0,
         `status ${res.status}, ${count} produk, ${units} unit simulasi`,
       );
+
+      // 7. Ekspor CSV saran stok (berisi catatan sumber data + baris total).
+      const csvRes = await request("/api/admin/demand-forecast/export?mode=simulation", {
+        headers: { cookie: adminCookie },
+      });
+      const csvText = await csvRes.text();
+      const csvType = csvRes.headers.get("content-type") ?? "";
+      record(
+        "GET /api/admin/demand-forecast/export (CSV)",
+        csvRes.status === 200 &&
+          csvType.includes("text/csv") &&
+          csvText.includes("DATA SIMULASI") &&
+          csvText.includes("Titik pesan ulang") &&
+          csvText.includes("TOTAL;"),
+        `status ${csvRes.status}, ${csvType.split(";")[0]}, ${csvText.trimEnd().split("\r\n").length} baris`,
+      );
+
+      // 8. Asumsi stok divalidasi: lead time di luar 1–14 ditolak.
+      const badLead = await request("/api/admin/demand-forecast?mode=simulation&lead=99", {
+        headers: { cookie: adminCookie },
+      });
+      const badBody = await badLead.json();
+      record(
+        "GET /api/admin/demand-forecast lead=99 = 422",
+        badLead.status === 422 && typeof badBody.error === "string",
+        `status ${badLead.status}, "${badBody.error ?? ""}"`,
+      );
     }
   } catch (error) {
     record("GET /api/admin/demand-forecast sebagai admin", false, String(error.message));

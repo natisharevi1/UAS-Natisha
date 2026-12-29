@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "eval": "tsx scripts/eval-recommender.ts",
     "check:forecast": "tsx scripts/check-forecast.ts",
+    "check:stock": "tsx scripts/check-stock.ts",
     "db:init": "node --env-file=.env.local scripts/init-db.mjs",
     "db:products": "node --env-file=.env.local scripts/sync-products.mjs",
     "db:migrate": "node --env-file=.env.local scripts/migrate-features.mjs",
