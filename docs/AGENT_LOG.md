@@ -1379,6 +1379,10 @@ Error — Perbaikan — File**. Entri ditulis jujur setelah langkah selesai.
   - `npm run smoke -- http://127.0.0.1:3100` → **12/12 pemeriksaan lolos**
     (termasuk “GET /api/admin/demand-forecast sebagai admin — status 200, 24 produk,
     29757 unit simulasi”).
+  - Setelah push, Vercel deploy selesai (route baru 401 tanpa sesi) dan
+    `npm run smoke -- https://uas-natisha.vercel.app` → **12/12 lolos**. API produksi mode
+    simulasi: 29.757 unit/90 hari, ramalan 2.386 unit/7 hari, akurasi 93,3%, 24 produk; mode
+    sistem: 4 hari/12 kejadian → `sufficient=false`.
   - Tampilan diperiksa dengan Chrome headless 1280 px: mode simulasi menampilkan kartu
     29.757 / 330,6 / 2.386 / 93,3% dan grafik + garis ramalan; mode sistem menampilkan peringatan
     “Data belum cukup … 5 hari … 30 kejadian” dan kartu ramalan/akurasi `–`.

@@ -306,7 +306,7 @@ Catat hasil nyata (tanggal, URL, langkah yang gagal) di `docs/AGENT_LOG.md`.
 - [x] Repo GitHub berisi seluruh commit, tanpa `.env`/rahasia.
 - [x] Vercel deploy sukses dengan 4 environment variable.
 - [x] `npm run smoke -- https://uas-natisha.vercel.app` melaporkan 12/12 lolos.
-- [x] 11 langkah uji manual lulus (rincian di bawah).
+- [x] 12 langkah uji manual lulus (11 langkah 26 Des + 1 langkah prediksi 29 Des; rincian di bawah).
 - [x] URL publik dicatat di README & AGENT_LOG.
 - [x] `.env.deploy.local` tidak ikut ter-commit (tetap di komputer, diabaikan Git).
 
@@ -325,6 +325,7 @@ Catat hasil nyata (tanggal, URL, langkah yang gagal) di `docs/AGENT_LOG.md`.
 | 9 | Kelola kuesioner | `GET /api/admin/quiz-questions` 200, 5 pertanyaan (urutan tidak diubah di produksi) |
 | 10 | Kelola aturan | `GET /api/admin/rules` 200, 4 aturan (tidak diubah di produksi) |
 | 11 | Logout / tamu | `GET /api/assessments` tanpa sesi 401; pengguna biasa ke API admin 403 |
+| 12 | `/admin/perkiraan` (29 Des 2026) | Halaman 200; mode **Data simulasi**: 29.757 unit/90 hari, ramalan 7 hari 2.386 unit, akurasi 93,3%, 24 produk; mode **Data sistem**: 4 hari/12 kejadian → `sufficient=false`, ramalan disembunyikan |
 
 Catatan jujur:
 

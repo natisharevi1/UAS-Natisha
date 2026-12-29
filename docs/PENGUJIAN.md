@@ -460,6 +460,23 @@ Bukti gambar: `docs/screenshots/20-perkiraan-simulasi.png` dan `21-perkiraan-sis
 `npm run smoke` lokal (12 pemeriksaan): **12/12 lolos**, termasuk
 “GET /api/admin/demand-forecast sebagai admin — status 200, 24 produk, 29757 unit simulasi”.
 
+Uji ulang ke **produksi** setelah deploy (29 Desember 2026, `https://uas-natisha.vercel.app`):
+
+```text
+npm run smoke -- https://uas-natisha.vercel.app   -> 12/12 lolos
+GET /admin/perkiraan (admin)                      -> 200
+
+mode=simulation -> 200
+   label DATA SIMULASI, 90/90 hari, 29.757 unit, sufficient=true
+   ramalan 2.386 unit/7 hari, backtest 14 hari, akurasi 93,3%, 24 produk
+
+mode=system -> 200
+   4 hari berisi data, 12 kejadian, sufficient=false (ramalan disembunyikan di UI)
+```
+
+Hasil API produksi sama dengan lokal untuk mode simulasi karena data simulasi deterministik
+(seed tetap).
+
 ---
 
 ## 5. Evaluasi AI (`npm run eval`, output nyata)
