@@ -7,7 +7,10 @@
 import {
   buildForecast,
   forecastPoints,
+  forecastWithModel,
   MODEL_ORDER,
+  predictLinearRegression,
+  trainLinearRegression,
   weeklyFactors,
   type DayPoint,
   type DemandSeries,
@@ -118,7 +121,7 @@ function makeSeries(id: number, name: string, values: number[]): DemandSeries {
   );
 }
 
-// 6. Kontrak API: 4 model lengkap dan jumlah pilihan = jumlah produk.
+// 6. Kontrak API: 5 model lengkap dan jumlah pilihan = jumlah produk.
 {
   const series = [makeSeries(30, "A", new Array<number>(90).fill(4))];
   const result = buildForecast(series);
@@ -132,9 +135,73 @@ function makeSeries(id: number, name: string, values: number[]): DemandSeries {
     );
   const chosenTotal = result.models.reduce((sum, model) => sum + model.chosen_products, 0);
   check(
-    "Empat model lengkap dan jumlah pilihan sesuai produk",
+    "Lima model lengkap dan jumlah pilihan sesuai produk",
     complete && chosenTotal === result.products.length,
     `model=${keys.join(",")} dipilih=${chosenTotal}/${result.products.length}`,
+  );
+}
+
+// 7. Linear Regression benar-benar belajar: deret y = 100 + 2t.
+{
+  const values = Array.from({ length: 60 }, (_, index) => 100 + 2 * index);
+  const points = makePoints(values);
+  const fit = trainLinearRegression(points);
+  const intercept = fit?.coefficients[0] ?? Number.NaN;
+  const slope = fit?.coefficients[1] ?? Number.NaN;
+  const weekdayDummies = fit?.coefficients.slice(2) ?? [];
+  const [next] = forecastWithModel(points, 1, "linear_regression");
+  const learned =
+    Math.abs(intercept - 100) < 0.5 &&
+    Math.abs(slope - 2) < 0.01 &&
+    weekdayDummies.every((value) => Math.abs(value) < 0.5);
+  check(
+    "Regresi linear belajar tren (intersep 100, kemiringan 2)",
+    Boolean(fit) && learned && next?.units === 220,
+    `intersep=${intercept.toFixed(3)} kemiringan=${slope.toFixed(3)} ramalan besok=${next?.units}`,
+  );
+}
+
+// 8. Linear Regression tidak memakai data masa depan.
+{
+  const values = new Array<number>(60).fill(10);
+  for (let index = 40; index < 60; index += 1) values[index] = 1000;
+  const points = makePoints(values);
+  const fit = trainLinearRegression(points.slice(0, 40));
+  const [predicted] = forecastWithModel(points.slice(0, 40), 1, "linear_regression");
+  const direct = fit ? predictLinearRegression(fit, 40, 2) : Number.NaN;
+  check(
+    "Regresi linear tidak memakai data masa depan",
+    Boolean(fit) && Boolean(predicted) && predicted.units < 100 && direct < 100,
+    `ramalan=${predicted?.units} prediksi langsung=${direct.toFixed(1)} (aktual 1000)`,
+  );
+}
+
+// 9. Data kurang: regresi linear menolak dipaksa (null / ramalan kosong).
+{
+  const points = makePoints(new Array<number>(10).fill(5));
+  const fit = trainLinearRegression(points);
+  const forecast = forecastWithModel(points, 7, "linear_regression");
+  check(
+    "Data kurang: regresi linear tidak memaksakan ramalan",
+    fit === null && forecast.length === 0,
+    `baris=${points.length} fit=${fit === null ? "null" : "ada"} ramalan=${forecast.length}`,
+  );
+}
+
+// 10. Semua model dievaluasi pada hari uji yang sama.
+{
+  const values = Array.from({ length: 90 }, (_, index) => {
+    const weekday = new Date(BASE + index * 86_400_000).getUTCDay();
+    return (weekday === 0 || weekday === 6 ? 20 : 12) + (index % 7);
+  });
+  const result = buildForecast([makeSeries(40, "Konsisten", values)]);
+  const counts = result.models.map((model) => model.evaluated_days);
+  const sameDays = counts.every((count) => count === counts[0]) && counts[0] >= 3;
+  const linearScored = result.models.find((model) => model.key === "linear_regression");
+  check(
+    "Lima model memakai periode uji yang sama",
+    sameDays && linearScored?.mape !== null && linearScored?.mape !== undefined,
+    `hari uji per model=${counts.join(",")} mape LR=${linearScored?.mape}`,
   );
 }
 

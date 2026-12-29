@@ -1,15 +1,18 @@
 // Mesin perkiraan permintaan sederhana — tanpa library, deterministik.
 //
-// Empat model dievaluasi dengan pembagian data yang sama:
-// - holt_weekly    : Holt (level + tren diredam) × faktor hari-dalam-minggu
-// - ses_weekly     : pemulusan eksponensial tanpa tren × faktor hari-dalam-minggu
-// - seasonal_naive : nilai hari yang sama 7 hari sebelumnya (baseline musiman)
-// - mean7          : rata-rata 7 hari terakhir (baseline paling polos)
+// Lima model dievaluasi dengan pembagian data yang sama:
+// - holt_weekly       : Holt (level + tren diredam) × faktor hari-dalam-minggu
+// - ses_weekly        : pemulusan eksponensial tanpa tren × faktor hari-dalam-minggu
+// - seasonal_naive    : nilai hari yang sama 7 hari sebelumnya (baseline musiman)
+// - mean7             : rata-rata 7 hari terakhir (baseline paling polos)
+// - linear_regression : regresi linear berganda (tren waktu + dummy hari) yang
+//                       benar-benar dilatih dengan OLS pada data historis
 //
 // Model dipilih per produk dari backtest 1-langkah (14 hari terakhir): untuk tiap
-// hari uji, model hanya melihat data SEBELUM hari itu. Metrik: MAPE tertimbang,
-// MAE, RMSE, dan bias. Rentang ramalan dihitung dari sebaran galat backtest dan
-// hanya "perkiraan kasar", bukan jaminan statistik.
+// hari uji, model hanya melihat data SEBELUM hari itu (urutan waktu, tanpa
+// kebocoran data masa depan). Metrik: MAPE tertimbang, MAE, RMSE, dan bias.
+// Rentang ramalan dihitung dari sebaran galat backtest dan hanya "perkiraan
+// kasar", bukan jaminan statistik.
 //
 // Catatan penting: fungsi ini meramalkan ANGKA, bukan penjualan nyata.
 // Sumber angkanya ditentukan pemanggil (aktivitas sistem atau data simulasi).
@@ -25,15 +28,36 @@ const SEASON_MIN = 0.75;
 const SEASON_MAX = 1.35;
 const INTERVAL_Z = 1.65; // ≈ 90% bila galat mendekati normal
 
+// Regresi linear: [intercept, trend, tue, wed, thu, fri, sat, sun].
+// Senin menjadi baseline (semua dummy 0). Minimal 21 baris latihan agar
+// 8 parameter tidak dipaksakan pada data yang terlalu pendek.
+const LR_FEATURE_NAMES = [
+  "intercept",
+  "trend",
+  "tue",
+  "wed",
+  "thu",
+  "fri",
+  "sat",
+  "sun",
+] as const;
+const LR_MIN_ROWS = 21;
+
 export type DayPoint = { day: string; units: number };
 
-export type ForecastModelKey = "holt_weekly" | "ses_weekly" | "seasonal_naive" | "mean7";
+export type ForecastModelKey =
+  | "holt_weekly"
+  | "ses_weekly"
+  | "seasonal_naive"
+  | "mean7"
+  | "linear_regression";
 
 export const MODEL_ORDER: ForecastModelKey[] = [
   "holt_weekly",
   "ses_weekly",
   "seasonal_naive",
   "mean7",
+  "linear_regression",
 ];
 
 export const MODEL_LABELS: Record<ForecastModelKey, string> = {
@@ -41,6 +65,7 @@ export const MODEL_LABELS: Record<ForecastModelKey, string> = {
   ses_weekly: "Pemulusan eksponensial + mingguan",
   seasonal_naive: "Nilai minggu lalu",
   mean7: "Rata-rata 7 hari",
+  linear_regression: "Regresi linear (tren + hari)",
 };
 
 export type ModelScore = {
@@ -50,6 +75,7 @@ export type ModelScore = {
   mae: number | null;
   rmse: number | null;
   bias: number | null;
+  evaluated_days: number;
   chosen_products: number;
 };
 
@@ -190,6 +216,123 @@ export function weeklyFactors(points: DayPoint[]): number[] {
   });
 }
 
+export type LinearRegressionFit = {
+  coefficients: number[];
+  feature_names: string[];
+  trained_rows: number;
+  residual_sd: number;
+};
+
+/** Satu baris fitur: 1, indeks waktu, lalu dummy hari (Senin = baseline). */
+function linearRow(index: number, weekday: number): number[] {
+  const row = new Array<number>(LR_FEATURE_NAMES.length).fill(0);
+  row[0] = 1;
+  row[1] = index;
+  if (weekday >= 2 && weekday <= 6) row[weekday] = 1; // Selasa–Sabtu
+  else if (weekday === 0) row[7] = 1; // Minggu
+  return row;
+}
+
+/**
+ * Solusi persamaan normal OLS dengan eliminasi Gauss–Jordan + pivot parsial.
+ * Ridge sangat kecil (hanya pada koefisien non-intercept) menjaga matriks tetap
+ * dapat dipecahkan bila suatu hari tidak pernah muncul. Mengembalikan null bila
+ * sistem benar-benar singular.
+ */
+function solveNormalEquations(design: number[][], target: number[]): number[] | null {
+  const size = design[0]?.length ?? 0;
+  if (size === 0) return null;
+
+  const matrix = Array.from({ length: size }, () => new Array<number>(size).fill(0));
+  const vector = new Array<number>(size).fill(0);
+
+  for (let row = 0; row < design.length; row += 1) {
+    for (let a = 0; a < size; a += 1) {
+      vector[a] += design[row][a] * target[row];
+      for (let b = 0; b < size; b += 1) {
+        matrix[a][b] += design[row][a] * design[row][b];
+      }
+    }
+  }
+
+  let maxDiagonal = 0;
+  for (let i = 0; i < size; i += 1) maxDiagonal = Math.max(maxDiagonal, matrix[i][i]);
+  const ridge = Math.max(1e-9, maxDiagonal * 1e-9);
+  for (let i = 1; i < size; i += 1) matrix[i][i] += ridge;
+
+  for (let col = 0; col < size; col += 1) {
+    let pivot = col;
+    for (let row = col + 1; row < size; row += 1) {
+      if (Math.abs(matrix[row][col]) > Math.abs(matrix[pivot][col])) pivot = row;
+    }
+    if (Math.abs(matrix[pivot][col]) < 1e-12) return null;
+
+    if (pivot !== col) {
+      [matrix[col], matrix[pivot]] = [matrix[pivot], matrix[col]];
+      [vector[col], vector[pivot]] = [vector[pivot], vector[col]];
+    }
+
+    const divisor = matrix[col][col];
+    for (let c = col; c < size; c += 1) matrix[col][c] /= divisor;
+    vector[col] /= divisor;
+
+    for (let row = 0; row < size; row += 1) {
+      if (row === col) continue;
+      const factor = matrix[row][col];
+      if (factor === 0) continue;
+      for (let c = col; c < size; c += 1) matrix[row][c] -= factor * matrix[col][c];
+      vector[row] -= factor * vector[col];
+    }
+  }
+
+  return vector.every((value) => Number.isFinite(value)) ? vector : null;
+}
+
+/**
+ * Melatih regresi linear berganda pada data historis (OLS).
+ * Mengembalikan null bila baris latihan < 21 — prediksi tidak dipaksakan.
+ */
+export function trainLinearRegression(points: DayPoint[]): LinearRegressionFit | null {
+  if (points.length < LR_MIN_ROWS) return null;
+
+  const design = points.map((point, index) => linearRow(index, weekdayOf(point.day)));
+  const target = points.map((point) => point.units);
+  const coefficients = solveNormalEquations(design, target);
+  if (!coefficients) return null;
+
+  // Simpangan baku residu pada data latihan (dipakai untuk informasi mutu).
+  const residuals = points.map((point, index) => {
+    const fitted = design[index].reduce(
+      (sum, value, position) => sum + value * coefficients[position],
+      0,
+    );
+    return point.units - fitted;
+  });
+  const mean = average(residuals);
+  const variance =
+    residuals.length > 1
+      ? residuals.reduce((sum, value) => sum + (value - mean) * (value - mean), 0) /
+        (residuals.length - 1)
+      : 0;
+
+  return {
+    coefficients,
+    feature_names: [...LR_FEATURE_NAMES],
+    trained_rows: points.length,
+    residual_sd: Math.sqrt(variance),
+  };
+}
+
+/** Prediksi satu hari dari model yang sudah dilatih. */
+export function predictLinearRegression(
+  fit: LinearRegressionFit,
+  targetIndex: number,
+  weekday: number,
+): number {
+  const row = linearRow(targetIndex, weekday);
+  return row.reduce((sum, value, position) => sum + value * fit.coefficients[position], 0);
+}
+
 /** Ramalan dengan model tertentu, `horizon` hari setelah titik terakhir. */
 export function forecastWithModel(
   points: DayPoint[],
@@ -197,14 +340,20 @@ export function forecastWithModel(
   model: ForecastModelKey,
 ): DayPoint[] {
   if (points.length === 0) return [];
+  if (horizon <= 0) return [];
   const values = points.map((point) => point.units);
   const factors = weeklyFactors(points);
   const lastDay = points[points.length - 1].day;
+  const lastIndex = points.length - 1;
   const result: DayPoint[] = [];
 
   const holt = model === "holt_weekly" ? fitHolt(values) : null;
   const ses = model === "ses_weekly" ? fitSes(values) : null;
   const flat = model === "mean7" ? meanLast(values, 7) : null;
+
+  // Regresi linear hanya jalan bila data latihan cukup; kalau tidak, kosong.
+  const linear = model === "linear_regression" ? trainLinearRegression(points) : null;
+  if (model === "linear_regression" && !linear) return [];
 
   for (let step = 1; step <= horizon; step += 1) {
     const day = addDays(lastDay, step);
@@ -216,6 +365,8 @@ export function forecastWithModel(
       raw = (holt.level + step * dampedTrend) * factors[weekdayOf(day)];
     } else if (model === "ses_weekly" && ses !== null) {
       raw = ses * factors[weekdayOf(day)];
+    } else if (model === "linear_regression" && linear) {
+      raw = predictLinearRegression(linear, lastIndex + step, weekdayOf(day));
     } else if (model === "seasonal_naive") {
       const index = points.length - 8 + step; // hari yang sama, 7 hari sebelum target
       raw = index >= 0 ? values[index] : meanLast(values, 7);
@@ -387,6 +538,7 @@ export function buildForecast(series: DemandSeries[], options: ForecastOptions =
       key,
       label: MODEL_LABELS[key],
       ...metrics,
+      evaluated_days: stats.count,
       chosen_products: 0,
     };
   });
