@@ -251,6 +251,11 @@ dipaksakan seolah memakai data penjualan. Karena itu dirancang dua mode dengan l
 | Data sistem | Jumlah kemunculan produk di `recommendations` per hari | Nyata, tetapi hanya **tanda minat** |
 | Data simulasi | `demand_simulation` — 90 hari × 24 produk, PRNG deterministik | **DATA SIMULASI**, bukan penjualan |
 
+Porsi permintaan contoh tiap produk tidak dibagi rata: 65% mengikuti popularitas katalog dan 35%
+mengikuti kemunculan relatif produk di hasil kuesioner (`recommendations`). Dengan begitu produk
+yang sering direkomendasikan juga tampil tinggi di halaman perkiraan, tanpa mengklaim sebagai
+penjualan.
+
 Langkah model (tanpa library tambahan):
 
 1. Deret harian 90 hari per produk, hari kosong diisi 0.
@@ -263,10 +268,10 @@ Langkah model (tanpa library tambahan):
 Ambang kelayakan: minimal 14 hari berisi data dan 50 kejadian. Bila belum tercapai, halaman
 menyembunyikan angka ramalan (bukan menampilkan nol yang menyesatkan).
 
-**Hasil nyata:** pada data simulasi, akurasi backtest 14 hari = **93,3%**, ramalan 7 hari =
-2.386 unit dari 29.757 unit/90 hari. Pada data sistem (5 hari, 30 kejadian) ambang belum tercapai,
-sehingga ramalan disembunyikan. Angka 93,3% **tidak boleh** diklaim sebagai akurasi dunia nyata;
-ia mengukur kecocokan model pada pola data simulasi.
+**Hasil nyata:** pada data simulasi (produksi), akurasi backtest 14 hari = **92,7%** (MAPE 7,3%),
+ramalan 7 hari = 2.410 unit dari 29.757 unit/90 hari. Pada data sistem (4 hari, 12 kejadian)
+ambang belum tercapai, sehingga ramalan disembunyikan. Angka 92,7% **tidak boleh** diklaim sebagai
+akurasi dunia nyata; ia mengukur kecocokan model pada pola data simulasi.
 
 ---
 
@@ -407,7 +412,7 @@ Model > baseline           : 0.967 vs 0.400 -> YA
 | Hard-filter pass | 100% |
 | Fallback | 0 dari 20 profil |
 | Build & lint | Lulus (31 route) |
-| Prediksi permintaan (data simulasi) | Akurasi backtest 14 hari **93,3%**; 24 produk |
+| Prediksi permintaan (data simulasi) | Akurasi backtest 14 hari **92,7%**; 24 produk |
 | Prediksi permintaan (data sistem) | 5 hari / 30 kejadian → `sufficient=false`, ramalan disembunyikan |
 | Rutinitas & perbandingan | Diuji lewat API dan browser |
 | Overflow horizontal | Tidak ada pada viewport 390px dan desktop |

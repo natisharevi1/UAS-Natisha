@@ -35,7 +35,7 @@
 | Dashboard admin | total produk/pengguna/kuesioner/rekomendasi, top produk | cocok dengan isi DB |
 | UI browser | katalog + filter + pencarian, detail, kuesioner 5 langkah, hasil + rutinitas, riwayat + perbandingan, admin + aturan | berhasil |
 | Uji asap otomatis | `npm run smoke` (12 pemeriksaan) | 12/12 lolos |
-| Prediksi permintaan | API mode sistem & simulasi, 401/403/422, backtest 14 hari | sesuai; akurasi simulasi 93,3% |
+| Prediksi permintaan | API mode sistem & simulasi, 401/403/422, backtest 14 hari | sesuai; akurasi simulasi 92,7% |
 | Deploy online | Vercel + Neon, `npm run smoke -- https://uas-natisha.vercel.app` | live, 12/12 lolos |
 | Build tanpa database | `DATABASE_URL` diarahkan ke alamat mati, lalu `npm run build` | exit 0 (build tidak butuh DB) |
 | Evaluasi AI | `npm run eval` (rule-based vs baseline populer) | precision@3 0,967 vs 0,400 |
@@ -437,8 +437,8 @@ GET /api/admin/demand-forecast?mode=xxx (admin)        -> 422
 
 mode=simulation                                        -> 200
    coverage : 90 hari, 90 hari berisi data, 29.757 unit, sufficient=true
-   ramalan  : 2.386 unit / 7 hari
-   backtest : 14 hari, akurasi 93,3%
+   ramalan  : 2.410 unit / 7 hari
+   backtest : 14 hari, akurasi 92,8% (MAPE 7,2%)
    produk   : 24
 
 mode=system                                            -> 200
@@ -447,9 +447,13 @@ mode=system                                            -> 200
    produk   : 24
 ```
 
+Data simulasi dibagi mengikuti aktivitas kuesioner: 65% bobot popularitas katalog + 35% kemunculan
+relatif produk di tabel `recommendations`. Karena setiap database punya riwayat kuesioner sendiri,
+angka akurasi lokal dan produksi bisa berbeda 0,1 poin (lihat blok produksi di bawah).
+
 Uji tampilan dengan Chrome headless pada lebar 1280 px:
 
-- Mode simulasi: 4 kartu (29.757 / 330,6 / 2.386 / 93,3%), grafik 30 hari + garis ramalan
+- Mode simulasi: 4 kartu (29.757 / 330,6 / 2.410 / 92,8%), grafik 30 hari + garis ramalan
   putus-putus, tabel 10 produk dengan kolom galat.
 - Mode sistem: peringatan “Data belum cukup … 5 hari … 30 kejadian”, kartu ramalan & akurasi
   menampilkan `–`, judul grafik berubah menjadi **Aktivitas tercatat**, kolom ramalan/galat hilang.
@@ -468,14 +472,14 @@ GET /admin/perkiraan (admin)                      -> 200
 
 mode=simulation -> 200
    label DATA SIMULASI, 90/90 hari, 29.757 unit, sufficient=true
-   ramalan 2.386 unit/7 hari, backtest 14 hari, akurasi 93,3%, 24 produk
+   ramalan 2.410 unit/7 hari, backtest 14 hari, akurasi 92,7% (MAPE 7,3%), 24 produk
 
 mode=system -> 200
    4 hari berisi data, 12 kejadian, sufficient=false (ramalan disembunyikan di UI)
 ```
 
-Hasil API produksi sama dengan lokal untuk mode simulasi karena data simulasi deterministik
-(seed tetap).
+Angka produksi hampir sama dengan lokal karena total volume contoh ditetapkan dan PRNG-nya tetap;
+bedanya hanya porsi antarproduk, yang mengikuti riwayat kuesioner masing-masing database.
 
 ---
 
@@ -525,7 +529,8 @@ sehingga evaluasi mengukur konsistensi internal sistem, bukan kepuasan pengguna 
    Toner/Serum/Perawatan akan menampilkan keadaan kosong (bukan galat). Rutinitas otomatis melewati
    kategori yang tidak tersedia.
 7. Prediksi permintaan bukan ramalan penjualan: tidak ada tabel transaksi. Mode “data sistem”
-   hanya memakai kemunculan produk di hasil kuesioner (30 kejadian / 5 hari, `sufficient=false`
-   sehingga ramalan disembunyikan). Akurasi 93,3% berasal dari backtest pada data simulasi
-   berlabel, bukan validasi di dunia nyata; model tidak menangani musiman panjang dan tidak
-   memberi interval kepercayaan.
+   hanya memakai kemunculan produk di hasil kuesioner (lokal 30 kejadian / 5 hari, produksi 12
+   kejadian / 4 hari, `sufficient=false` sehingga ramalan disembunyikan). Akurasi 92,7% berasal
+   dari backtest pada data simulasi berlabel — porsi antarproduknya mengikuti riwayat kuesioner,
+   tetapi angkanya tetap buatan, bukan validasi di dunia nyata; model tidak menangani musiman
+   panjang dan tidak memberi interval kepercayaan.

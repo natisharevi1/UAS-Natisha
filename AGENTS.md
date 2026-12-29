@@ -148,6 +148,10 @@ Detail tanggung jawab tiap file ada di `docs/DESIGN.md` §3.
   dokumen; mode `system` hanya menghitung kemunculan produk di hasil kuesioner. Bila data < 14 hari
   berisi data atau < 50 kejadian, ramalan harus disembunyikan (bukan ditampilkan sebagai nol).
   Akurasi backtest hanya boleh dilaporkan bersama sumber datanya. Metode dan batasan: `docs/DESIGN.md` §13.
+- **Data simulasi** tidak boleh dibagi rata tanpa alasan: porsi tiap produk mengikuti popularitas
+  katalog + kemunculan di `recommendations` (65:35). Bila data kuesioner berubah, jalankan ulang
+  `npm run db:demand` agar contohnya tetap dekat dengan aktivitas sistem, lalu perbarui angka di
+  dokumen dengan hasil nyata.
 
 ---
 

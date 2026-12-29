@@ -184,17 +184,19 @@ Jumlah aturan bonus: 4 (dari data/recommendation-rules.json)
 
 Angka berasal dari output nyata `npm run eval`; rincian ada di `docs/PENGUJIAN.md`.
 
-Prediksi permintaan (`/admin/perkiraan`, mode **data simulasi** — 90 hari data buatan):
+Prediksi permintaan (`/admin/perkiraan`, mode **data simulasi** — 90 hari data contoh):
 
 ```text
 Total 90 hari : 29.757 unit
 Rata-rata     : 330,6 unit/hari
-Ramalan 7 hari: 2.386 unit
-Backtest 14 hari: akurasi 93,3% (MAPE tertimbang)
+Ramalan 7 hari: 2.410 unit
+Backtest 14 hari: akurasi 92,7% (MAPE tertimbang 7,3%)
 ```
 
-Mode **data sistem** hanya punya 5 hari berisi data / 30 kejadian, jadi ramalan disembunyikan.
-Angka di atas adalah hasil pada **DATA SIMULASI**, bukan penjualan nyata.
+Porsi tiap produk mengikuti berapa kali produk itu muncul di hasil kuesioner (data
+`recommendations`), jadi contohnya dekat dengan aktivitas sistem. Mode **data sistem** hanya
+punya 4 hari berisi data / 12 kejadian, jadi ramalan disembunyikan. Angka di atas adalah hasil
+pada **DATA SIMULASI**, bukan penjualan nyata.
 
 ---
 
@@ -226,7 +228,7 @@ Angka di atas adalah hasil pada **DATA SIMULASI**, bukan penjualan nyata.
    "data sistem" hanya menghitung kemunculan produk di hasil kuesioner (data 5 hari / 30 kejadian
    saat ini, terlalu sedikit), sehingga halaman menampilkan peringatan dan menyembunyikan ramalan.
    Mode "data simulasi" memakai 90 hari data buatan berlabel **DATA SIMULASI**; akurasi backtest
-   (93,3%) mengukur kecocokan model pada data simulasi itu, bukan akurasi di dunia nyata.
+   (92,7%) mengukur kecocokan model pada data simulasi itu, bukan akurasi di dunia nyata.
 
 Rincian lengkap: `docs/PENGUJIAN.md` §6.
 

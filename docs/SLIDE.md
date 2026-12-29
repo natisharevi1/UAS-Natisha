@@ -115,7 +115,8 @@ Sisipkan tangkapan layar atau demo langsung:
   - **Data sistem**: berapa kali produk muncul di hasil kuesioner (tanda minat, bukan penjualan).
   - **Data simulasi**: 90 hari data buatan, ditandai jelas **DATA SIMULASI**.
 - Model: Holt (rata-rata eksponensial + tren) × pola hari dalam minggu.
-- Uji: backtest 14 hari → akurasi **93,3%** pada data simulasi (bukan klaim dunia nyata).
+- Uji: backtest 14 hari → akurasi **92,7%** pada data simulasi (bukan klaim dunia nyata).
+- Porsi contoh mengikuti produk yang sering muncul di hasil kuesioner.
 - Kejujuran: bila data < 14 hari/50 kejadian, ramalan **disembunyikan**, bukan dikarang.
 
 ### Slide 14 — Penutup
@@ -201,11 +202,12 @@ utama, dan urutan cadangan bila ada yang gagal).
     sudah tersedia.
 21. **Apakah prediksi permintaan memakai data penjualan?**
     Tidak — sistem tidak punya transaksi. Mode simulasi memakai 90 hari data buatan berlabel
-    DATA SIMULASI; mode sistem hanya menghitung kemunculan produk di hasil kuesioner.
+    DATA SIMULASI, dengan porsi per produk mengikuti kemunculan di hasil kuesioner; mode sistem
+    hanya menghitung kemunculan produk di hasil kuesioner.
 22. **Bagaimana Anda tahu ramalannya bagus?**
     Backtest 14 hari: model hanya melihat data sebelum hari uji, lalu dibandingkan dengan aktual.
-    Pada data simulasi hasilnya 93,3%; pada data sistem nyata ramalan disembunyikan karena baru
-    5 hari/30 kejadian. Kami tidak mengklaim akurasi dunia nyata.
+    Pada data simulasi hasilnya 92,7%; pada data sistem nyata ramalan disembunyikan karena baru
+    4 hari/12 kejadian. Kami tidak mengklaim akurasi dunia nyata.
 
 ---
 

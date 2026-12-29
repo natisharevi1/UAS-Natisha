@@ -510,13 +510,18 @@ punya data penjualan**. Karena itu disediakan dua mode dengan label berbeda:
 
 | Mode | Sumber angka | Klaim yang boleh dibuat |
 |---|---|---|
-| `simulation` | `demand_simulation` — 90 hari data buatan, PRNG deterministik (seed tetap) | "Model berjalan dan diuji pada data simulasi" |
+| `simulation` | `demand_simulation` — 90 hari data buatan, PRNG deterministik (seed tetap); porsi per produk mengikuti popularitas katalog + kemunculan di `recommendations` | "Model berjalan dan diuji pada data simulasi" |
 | `system` | `recommendations` per hari (produk muncul di hasil kuesioner) | "Tanda minat dari pemakaian sistem, bukan penjualan" |
 
 Tidak ada angka penjualan yang dikarang dan tidak ada klaim akurasi dunia nyata.
 
 ### 13.2 Algoritma (`src/lib/forecast.ts`)
 
+0. **Pembentukan data simulasi** (`scripts/seed-demand.mjs`): bobot produk =
+   `(0,6 + popularitas/100) × (0,65 + 0,35 × aktivitas relatif)`, dengan aktivitas relatif =
+   porsi kemunculan produk di `recommendations` ÷ rata-rata porsi. Total volume contoh ditetapkan
+   29.757 unit/90 hari, lalu pola mingguan, tren pelan, dua hari promo, dan gangguan ±20%
+   diterapkan dengan PRNG tetap. Jadi produk yang sering direkomendasikan tampil lebih tinggi.
 1. Setiap produk dibuat menjadi deret harian **90 hari**, termasuk hari bernilai 0.
 2. **Holt linear trend**: `level_t = α·y_t + (1−α)(level_{t−1} + trend_{t−1})`,
    `trend_t = β(level_t − level_{t−1}) + (1−β)trend_{t−1}`, dengan α = 0,45 dan β = 0,15.

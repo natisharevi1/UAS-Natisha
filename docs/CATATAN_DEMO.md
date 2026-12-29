@@ -58,7 +58,7 @@ justru bagus untuk menunjukkan riwayat; sebutkan “hasil baru otomatis masuk ri
 | “Apakah aman untuk pengguna?” | Password di-hash bcrypt, sesi JWT di cookie HttpOnly, endpoint admin menolak tamu (401) dan pengguna biasa (403), dan data hasil hanya bisa dibuka pemiliknya. |
 | “Apa keterbatasan terbesarnya?” | Katalog belum punya toner/serum/masker karena listing resmi belum terverifikasi, upload gambar tidak permanen di Vercel, dan evaluasi memakai ground truth dummy sehingga mengukur konsistensi internal. |
 | “Apakah ada prediksi permintaan?” | Ada di menu admin **Perkiraan Permintaan**: ramalan 7 hari dengan Holt + pola mingguan. Sistem tidak punya data penjualan, jadi mode **Data simulasi** diberi label DATA SIMULASI, sedangkan mode **Data sistem** hanya memakai kemunculan produk di kuesioner dan ramalannya disembunyikan bila data belum cukup. |
-| “Akurasi ramalannya berapa?” | 93,3% pada backtest 14 hari **data simulasi** — bukan klaim dunia nyata. Pada data sistem (5 hari/30 kejadian) halaman menampilkan peringatan, bukan angka. |
+| "Akurasi ramalannya berapa?" | 92,7% pada backtest 14 hari **data simulasi** - bukan klaim dunia nyata. Porsi datanya mengikuti produk yang sering muncul di hasil kuesioner. Pada data sistem (4 hari/12 kejadian) halaman menampilkan peringatan, bukan angka. |
 
 Daftar lengkap 22 tanya jawab ada di `docs/SLIDE.md` §3.
 
