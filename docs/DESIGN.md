@@ -492,7 +492,7 @@ memberi bonus 1,5, skor mentah menjadi 15,5 dan tetap dinormalisasi terhadap sko
 
 ## 12. Rencana Pengujian (ringkas)
 
-1. **Build & statik** — `typecheck`, `lint`, `build` (**32 route**).
+1. **Build & statik** — `typecheck`, `lint`, `build` (**32 rute aplikasi**).
 2. **API black-box** — auth, produk, kuesioner, assessment (5 jawaban), rutinitas, admin CRUD,
    upload, aturan rekomendasi.
 3. **AI** — `npm run eval` + cek determinisme.

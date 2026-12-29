@@ -115,7 +115,48 @@ memang bagian dari penjelasan — dan kembalikan setelahnya.
 
 ---
 
-## 6. Catatan latihan (isi jujur setelah berlatih)
+## 6. Latihan 7 menit
+
+### 6.1 Jalur demo terukur (lokal, 30 Desember 2026)
+
+Diukur dengan Chrome headless pada build produksi lokal (`http://127.0.0.1:3100`), viewport
+1280×900. Angka adalah **waktu muat mesin**, bukan waktu bicara; sisa waktu dipakai untuk
+menjelaskan.
+
+| Bagian | Aksi | Waktu mesin |
+|---|---|---|
+| Pembuka | buka `/` (katalog 24 kartu) | 1,9 detik |
+| Katalog | buka detail produk pertama | 1,2 detik |
+| Kuesioner | buka `/kuesioner`, isi 5 pertanyaan (klik 5 pilihan + 4× **Lanjut**) | 3,7 detik |
+| Hasil | buka satu hasil (3 rekomendasi + alasan) | 1,5 detik |
+| Riwayat | buka `/riwayat` | 1,3 detik |
+| Admin | buka dashboard | 1,5 detik |
+| Fitur tambahan | buka `/admin/perkiraan` + panel saran stok | 2,6 detik |
+| **Total mesin** | | **± 14 detik** |
+
+Pembagian waktu bicara yang disarankan:
+
+| Menit | Isi | Kalimat kunci |
+|---|---|---|
+| 0:00–0:30 | Pembuka + masalah | “Memilih skincare sering coba-coba; kami bantu dengan aturan yang bisa dijelaskan.” |
+| 0:30–1:40 | Katalog + detail | “24 produk Emina, data katalog dikurasi; bukan katalog resmi.” |
+| 1:40–2:20 | Login | “Sesi disimpan di cookie HttpOnly; pengguna hanya melihat hasilnya sendiri.” |
+| 2:20–4:00 | Kuesioner 5 pertanyaan | “Setiap jawaban punya bobot; jenis kulit menjadi filter wajib.” |
+| 4:00–5:20 | Hasil rekomendasi | “Tiga produk + alasan per produk; ini bukan diagnosis medis.” |
+| 5:20–5:50 | Riwayat | “Hasil tersimpan dan bisa dibandingkan.” |
+| 5:50–6:40 | Admin + perkiraan + saran stok | “Lima model diuji pada 14 hari yang sama; stok dihitung dari galat, asumsinya ditulis.” |
+| 6:40–7:00 | Penutup + batasan | “Belum ada data penjualan nyata; angka simulasi diberi label.” |
+
+Catatan hasil pengukuran:
+
+- Lebar 390 px: halaman `/`, `/kuesioner`, dan `/admin/perkiraan` **tanpa overflow** (0 px).
+- Tidak ada error konsol pada seluruh jalur.
+- Saat latihan, kuesioner diisi sampai pertanyaan ke-5 tetapi **tidak dikirim** agar data demo
+  tidak berubah. Saat demo sungguhan, kirim dan tunjukkan halaman hasil yang baru.
+- Waktu produksi bisa 1–3 detik lebih lambat bila Neon baru bangun dari idle; tunggu, jangan klik
+  berulang.
+
+### 6.2 Catatan latihan (isi jujur setelah berlatih)
 
 | Tanggal latihan | Durasi terukur | Bagian yang macet | Perbaikan |
 |---|---|---|---|

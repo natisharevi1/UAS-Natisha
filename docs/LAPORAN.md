@@ -463,7 +463,7 @@ Model > baseline           : 0.967 vs 0.400 -> YA
 | recall@3 vs baseline | 0.445 vs 0.174 |
 | Hard-filter pass | 100% |
 | Fallback | 0 dari 20 profil |
-| Build & lint | Lulus (32 route) |
+| Build & lint | Lulus (32 rute aplikasi) |
 | Prediksi permintaan (data simulasi) | Akurasi backtest 14 hari **89,5%** (MAPE 10,5%); 5 model, 24 produk |
 | Saran stok (data simulasi) | Siapkan **2.655 unit**, safety stock 148, titik pesan ulang 1.150 (lead 3 hari, service 90%) |
 | Prediksi permintaan (data sistem) | Produksi 4 hari / 12 kejadian (lokal 5/30) → `sufficient=false`, ramalan dan saran stok disembunyikan |

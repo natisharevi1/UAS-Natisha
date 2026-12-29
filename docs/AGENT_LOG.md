@@ -1588,3 +1588,38 @@ Error — Perbaikan — File**. Entri ditulis jujur setelah langkah selesai.
   `docs/screenshots/20`, `21`, `22`, `23`.
 - **Commit:** `feat: tambah saran stok dan ekspor CSV dari ramalan permintaan` (ee2edbe), lalu
   commit dokumentasi + screenshot ini.
+
+## 2026-12-30 Tahap D — pemeriksaan akhir repo + jalur demo terukur
+
+- **Prompt mahasiswa:** mengetik **"lanjut"** setelah tahap saran stok; meminta lanjutan ke
+  kesiapan demo/akhir.
+- **Yang dikerjakan:**
+  - **Pemeriksaan repo:** 143 file terlacak; tidak ada `node_modules/`, `.next/`, `.env.local`,
+    log, atau kunci di Git; `.gitignore` memuat `.env*` (kecuali `.env.example`). Pencarian pola
+    rahasia (connection string berpassword, `SESSION_SECRET` panjang, token `ghp_`/`sk-`) hanya
+    menemukan **contoh placeholder** di `docs/DEPLOY.md`.
+  - **Gerbang mutu dijalankan ulang:** `typecheck` 0, `lint` 0, `build` sukses, `check:forecast`
+    10/10, `check:stock` 10/10, `smoke` produksi **14/14**.
+  - **Jalur demo diukur** dengan Chrome headless pada build produksi lokal: landing 1,9 dtk;
+    detail produk 1,2 dtk; kuesioner + 5 jawaban 3,7 dtk; hasil 1,5 dtk; riwayat 1,3 dtk;
+    dashboard 1,5 dtk; `/admin/perkiraan` + saran stok 2,6 dtk (total mesin ± 14 dtk).
+    Lebar 390 px: overflow 0 pada `/`, `/kuesioner`, `/admin/perkiraan`; tidak ada error konsol.
+  - `docs/CATATAN_DEMO.md` §6: tabel jalur terukur + pembagian waktu bicara 7 menit + catatan
+    latihan.
+  - Klarifikasi jumlah rute: **32 rute aplikasi** (35 baris keluaran build termasuk `/_not-found`,
+    `/quiz`, dan `/produk` yang hanya redirect) di `docs/PENGUJIAN.md`, `docs/LAPORAN.md`,
+    `docs/DESIGN.md`.
+- **Hasil / bukti (nyata):**
+  - `git ls-files` 143 file; tidak ada berkas rahasia terlacak.
+  - Build: 35 baris rute pada keluaran Next.js; 32 di antaranya rute aplikasi.
+  - Latihan mengisi kuesioner sampai pertanyaan ke-5 **tanpa mengirim**, supaya data demo tidak
+    bertambah; tombol **Lihat Rekomendasi** terdeteksi aktif.
+  - Satu percobaan latihan sempat mengirim kuesioner (menambah 1 assessment + 3 recommendations
+    di database lokal), lalu baris itu dihapus kembali; jumlah kembali **10 assessment / 30
+    recommendations**.
+- **Error / kendala:** skrip latihan pertama salah membaca tombol terakhir (“Lihat hasil” padahal
+  teksnya “Lihat Rekomendasi”) dan menghitung durasi dari nilai durasi, bukan stempel waktu;
+  keduanya diperbaiki sebelum pengukuran final.
+- **File:** `docs/CATATAN_DEMO.md`, `docs/PENGUJIAN.md`, `docs/LAPORAN.md`, `docs/DESIGN.md`,
+  `docs/RENCANA.md`, `docs/AGENT_LOG.md`.
+- **Commit:** `docs: catat jalur demo terukur dan pemeriksaan akhir repo` (lihat hash di laporan).

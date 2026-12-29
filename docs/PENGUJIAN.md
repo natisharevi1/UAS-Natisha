@@ -19,7 +19,7 @@
 
 | Area | Skenario | Hasil |
 |---|---|---|
-| Build & kualitas kode | `npm run lint`, `npm run typecheck`, `npm run build` | exit 0; **32 route** dikompilasi |
+| Build & kualitas kode | `npm run lint`, `npm run typecheck`, `npm run build` | exit 0; **32 rute aplikasi** (35 baris keluaran build termasuk `/_not-found`, `/quiz`, `/produk`) |
 | Halaman | `/`, `/kuesioner`, `/riwayat`, `/login`, `/register`, `/produk/[id]`, `/hasil/[id]`, `/admin`, `/admin/produk`, `/admin/katalog`, `/admin/kuesioner`, `/admin/aturan`, `/admin/perkiraan` | HTTP 200 semua |
 | Auth | login user & admin, `me`, logout | sesuai (role benar, 200) |
 | Role | tanpa sesi ke API admin, user biasa ke API admin | 401 dan 403 |

@@ -47,7 +47,7 @@ Fitur **rating 1–5 dihapus** dari UI/API; tabel `feedback` hanya tersisa di sk
 | **M9** | Evaluasi AI + pengujian | `npm run eval` (20 profil), `docs/PENGUJIAN.md` black-box lengkap | ✅ |
 | **M10** | Build & deploy | `npm run build` sukses; deploy Vercel + Neon | ✅ (`https://uas-natisha.vercel.app`) |
 | **M11** | Laporan & lampiran | `LAPORAN.md`, `PRD.md`, `DESIGN.md`, `SCREENSHOT.md`, `SLIDE.md`, `DEPLOY.md`, **23 screenshot** | ✅ |
-| **M12** | Presentasi & latihan | Latihan demo 7 menit, jawab 25 pertanyaan, cek akhir repo | 🟡 bahan siap (`CATATAN_DEMO.md`), latihan belum |
+| **M12** | Presentasi & latihan | Latihan demo 7 menit, jawab 25 pertanyaan, cek akhir repo | 🟡 bahan + jalur terukur siap (`CATATAN_DEMO.md` §6.1), latihan mahasiswa belum |
 | **M13** | Personalization | Sensitivitas, alasan, rutinitas, riwayat detail, perbandingan, aturan admin | ✅ |
 | **M14** | Prediksi permintaan | `forecast.ts`, `demand_simulation`, `/admin/perkiraan`, 2 mode, backtest 14 hari | ✅ |
 | **M15** | Saran stok | `stock.ts`, panel saran stok, ekspor CSV, `check:stock` (10 pemeriksaan) | ✅ |
@@ -117,5 +117,5 @@ Panduan langkah demi langkah: `docs/DEPLOY.md`.
 - [x] **23 screenshot** tersedia di `docs/screenshots/` (desktop + mobile + halaman prediksi & stok).
 - [x] Fitur personalization (sensitivitas, alasan, rutinitas, riwayat, perbandingan, aturan admin) diuji.
 - [x] Deploy online + URL publik dicatat di README.
-- [ ] Latihan presentasi & demo 7 menit (bahan siap di `docs/CATATAN_DEMO.md`).
+- [ ] Latihan presentasi & demo 7 menit (bahan + jalur terukur ada di `docs/CATATAN_DEMO.md` §6).
 - [x] `AGENT_LOG.md` final setelah deploy.
