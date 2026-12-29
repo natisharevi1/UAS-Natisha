@@ -1442,3 +1442,41 @@ Error — Perbaikan — File**. Entri ditulis jujur setelah langkah selesai.
 - **Commit:** `feat: bagi data simulasi mengikuti aktivitas kuesioner` (f426266),
   `docs: selaraskan angka simulasi setelah pembagian berbasis kuesioner` (cb71f75), lalu commit
   screenshot + log ini.
+
+## 2026-12-30 P1 Tahap A — empat model ramalan + skrip cek
+
+- **Prompt mahasiswa:** menyetujui rencana "P1 — Model & akurasi" (bandingkan 4 model, pilih
+  otomatis, tampilkan metrik dan rentang; tahap A mesin + API).
+- **Yang dikerjakan:**
+  - `src/lib/forecast.ts` ditulis ulang: `holt_weekly`, `ses_weekly`, `seasonal_naive`, `mean7`
+    dievaluasi dengan backtest 1-langkah 14 hari yang sama (hanya data sebelum hari uji).
+  - Metrik per produk dan agregat: MAPE tertimbang, MAE, RMSE, bias. Model dipilih per produk
+    dengan MAPE terkecil; seri kembali ke `holt_weekly` (urutan tetap).
+  - Rentang ramalan: simpangan baku galat tiap produk → varians dijumlahkan → pita harian
+    `1,65 × √Σsd²` dan pita total `1,65 × √(7 × Σsd²)`; label "perkiraan kasar".
+  - API otomatis mengembalikan `models[]`, `model_summary`, `forecast_low/high`, `interval`, dan
+    `products[].model/mae/rmse/bias` karena route menyebarkan hasil `buildForecast`.
+  - **Perbaikan bug tanggal:** API sebelumnya memaksa deret 90 hari sampai hari ini. Saat tanggal
+    berganti ke 30 Des, data simulasi (berakhir 29 Des) terbaca 89 hari / 29.457 unit dan ramalan
+    turun palsu. Sekarang mode simulasi berakhir di `MAX(day)` tabel (tidak melewati hari ini),
+    dan query dibatasi `startDay..endDay`.
+  - `scripts/check-forecast.ts` + `npm run check:forecast` (6 pemeriksaan, tanpa database).
+- **Hasil / bukti (nyata):**
+  - `npm run check:forecast` → **6/6 lolos** (deret datar MAPE 0; faktor mingguan
+    1,35/0,75; backtest hari ke-40 meramal 10 saat aktual 1.000; seri → Holt; total = jumlah
+    produk; 4 model lengkap).
+  - `typecheck` 0, `lint` 0, `build` sukses.
+  - API lokal `mode=simulation`: coverage 90/90 hari, 29.757 unit; MAPE gabungan **11,4%**
+    (akurasi 88,6%); ramalan 2.442 unit; pita ±54,7; pilihan model
+    holt 4 / ses 13 / seasonal 6 / mean7 1. Tiap model tunggal lebih buruk
+    (12,1%–14,7%), jadi pemilihan per produk membantu.
+  - MAPE gabungan kini menjumlahkan galat **per produk** (bukan galat total yang saling
+    meniadakan), sehingga angkanya lebih konservatif daripada 7,3% cara lama — dicatat jujur dan
+    akan dijelaskan di dokumentasi Tahap B.
+  - `mode=system`: 5 hari/30 kejadian, `sufficient=false` (tetap disembunyikan di UI).
+  - `npm run smoke -- http://127.0.0.1:3100` → **12/12 lolos**.
+- **Error / kendala:** bug tanggal di atas ditemukan justru saat verifikasi (tanggal sistem sudah
+  30 Des). Sudah diperbaiki di route dan diuji ulang; tidak ada dependency baru.
+- **File:** `src/lib/forecast.ts`, `src/app/api/admin/demand-forecast/route.ts`,
+  `scripts/check-forecast.ts` (baru), `package.json`, `docs/AGENT_LOG.md`.
+- **Commit:** `feat: uji empat model ramalan dan pilih otomatis per produk` (1804060).
